@@ -23,18 +23,20 @@ var SortModes = config.SortModes
 type Kind int
 
 const (
-	All     Kind = iota // every task
-	Due                 // tasks with a due date
-	Header              // a section title, not selectable
-	Project             // one +project
-	Context             // one @context
-	Saved               // a saved search from [filters]
-	Linked              // tasks linked to a katnotes note (kn:)
+	All       Kind = iota // every task
+	Due                   // tasks with a due date
+	Header                // a section title, not selectable
+	Project               // one +project
+	Context               // one @context
+	Saved                 // a saved search from [filters]
+	Linked                // tasks linked to a katnotes note (kn:)
+	NoProject             // tasks without a +project
+	NotLinked             // tasks not linked to a katnotes note
 )
 
 // String is the kind's name, as the GUI sends it.
 func (k Kind) String() string {
-	return [...]string{"all", "due", "header", "project", "context", "saved", "linked"}[k]
+	return [...]string{"all", "due", "header", "project", "context", "saved", "linked", "noproject", "notlinked"}[k]
 }
 
 // Entry is one row of the sidebar.
@@ -54,6 +56,10 @@ func (e Entry) Label() string {
 		return "Has due date"
 	case Linked:
 		return "Linked to notes"
+	case NoProject:
+		return "No project"
+	case NotLinked:
+		return "Not linked to notes"
 	}
 	return e.Value
 }
@@ -67,6 +73,11 @@ func (e Entry) Match(t *todo.Task, now time.Time) bool {
 	case Linked:
 		_, ok := LinkedNote(t)
 		return ok
+	case NotLinked:
+		_, ok := LinkedNote(t)
+		return !ok
+	case NoProject:
+		return len(t.Projects()) == 0
 	case Project, Context:
 		return t.Has(e.Value)
 	case Saved:
@@ -76,12 +87,14 @@ func (e Entry) Match(t *todo.Task, now time.Time) bool {
 }
 
 // Sidebar builds the sidebar for tasks: All, Due, then SAVED searches,
-// PROJECTS and CONTEXTS, each with its count of open tasks. known lists
+// PROJECTS (ending with "No project" when some tasks have none) and
+// CONTEXTS, each with its count of open tasks. known lists
 // every +project and @context, most used first, for completion.
 func Sidebar(tasks []*todo.Task, filters map[string]string, now time.Time) (side []Entry, known []string) {
 	projects, contexts := map[string]int{}, map[string]int{}
 	used := map[string]int{}
-	due, pending, linked := 0, 0, 0
+	due, pending, linked, noProj := 0, 0, 0, 0
+	anyNoProj := false
 	count := func(set map[string]int, w string, done bool) {
 		used[w]++
 		if _, ok := set[w]; !ok {
@@ -92,8 +105,15 @@ func Sidebar(tasks []*todo.Task, filters map[string]string, now time.Time) (side
 		}
 	}
 	for _, t := range tasks {
-		for _, p := range t.Projects() {
+		ps := t.Projects()
+		for _, p := range ps {
 			count(projects, p, t.Done)
+		}
+		if len(ps) == 0 {
+			anyNoProj = true
+			if !t.Done {
+				noProj++
+			}
 		}
 		for _, c := range t.Contexts() {
 			count(contexts, c, t.Done)
@@ -106,12 +126,17 @@ func Sidebar(tasks []*todo.Task, filters map[string]string, now time.Time) (side
 			due++
 		}
 	}
-	anyLinked := false
+	anyLinked, anyUnlinked, unlinked := false, false, 0
 	for _, t := range tasks {
 		if _, ok := LinkedNote(t); ok {
 			anyLinked = true
 			if !t.Done {
 				linked++
+			}
+		} else {
+			anyUnlinked = true
+			if !t.Done {
+				unlinked++
 			}
 		}
 	}
@@ -119,6 +144,9 @@ func Sidebar(tasks []*todo.Task, filters map[string]string, now time.Time) (side
 	side = []Entry{{Kind: All, Count: pending}, {Kind: Due, Count: due}}
 	if anyLinked {
 		side = append(side, Entry{Kind: Linked, Count: linked})
+		if anyUnlinked {
+			side = append(side, Entry{Kind: NotLinked, Count: unlinked})
+		}
 	}
 	if len(filters) > 0 {
 		names := make([]string, 0, len(filters))
@@ -152,6 +180,9 @@ func Sidebar(tasks []*todo.Task, filters map[string]string, now time.Time) (side
 		}
 	}
 	add("PROJECTS", Project, projects)
+	if len(projects) > 0 && anyNoProj {
+		side = append(side, Entry{Kind: NoProject, Count: noProj})
+	}
 	add("CONTEXTS", Context, contexts)
 
 	for w := range used {
@@ -200,6 +231,10 @@ func CurrentQuery(e Entry, filter string, filters map[string]string) string {
 		q = strings.TrimSpace("-due:none " + q)
 	case Linked:
 		q = strings.TrimSpace("kn: " + q)
+	case NotLinked:
+		q = strings.TrimSpace("-kn: " + q)
+	case NoProject:
+		q = strings.TrimSpace("project:none " + q)
 	case Saved:
 		q = strings.TrimSpace(filters[e.Value] + " " + q)
 	}

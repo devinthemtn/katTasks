@@ -53,3 +53,32 @@ func linkedAt(side []Entry) int {
 	}
 	return -1
 }
+
+func TestSidebarNotLinked(t *testing.T) {
+	now := time.Date(2026, 11, 23, 9, 0, 0, 0, time.Local)
+	tasks := []*todo.Task{todo.Parse("a kn:abc123"), todo.Parse("b"), todo.Parse("x 2026-11-01 c"), todo.Parse("d kn:xyz")}
+	side, _ := Sidebar(tasks, nil, now)
+	i := linkedAt(side) + 1
+	if i == 0 || i >= len(side) || side[i].Kind != NotLinked || side[i].Label() != "Not linked to notes" || side[i].Count != 2 {
+		t.Fatalf("side = %+v, want Not linked to notes after Linked, count 2", side)
+	}
+	if side[i].Kind.String() != "notlinked" {
+		t.Errorf("String = %q", side[i].Kind.String())
+	}
+	got := Visible(tasks, side[i], query.Parse(""), false, "file", now)
+	if len(got) != 3 || got[0] != tasks[1] || got[2] != tasks[3] {
+		t.Errorf("visible = %v", got)
+	}
+	if q := CurrentQuery(side[i], "milk", nil); q != "-kn: milk" {
+		t.Errorf("CurrentQuery = %q", q)
+	}
+	// Nothing linked: it would repeat All tasks. Everything linked: empty.
+	for _, ts := range [][]*todo.Task{tasks[1:3], tasks[:1]} {
+		side, _ := Sidebar(ts, nil, now)
+		for _, e := range side {
+			if e.Kind == NotLinked {
+				t.Errorf("side = %+v, want no Not linked entry", side)
+			}
+		}
+	}
+}

@@ -10,7 +10,8 @@ katTasks [flags]                  open the task list
 katTasks [flags] COMMAND ARGS...  run one command and exit (see Command line)
 ```
 
-- A sidebar of projects, contexts and saved searches, each with a count of open tasks.
+- A sidebar of projects, contexts and saved searches, each with a count of open tasks,
+  plus **No project** for tasks not filed under any project.
 - Vim-style keys, two-key chords, visual multi-select, and a command palette (`:`).
 - Every key can be rebound, and you can pick or write your own color theme.
 - A search language: `+Work due:+1w -@waiting pri:A-C status:doing`.
@@ -326,12 +327,15 @@ top, then its timed tasks placed down the day by time.
 | `due:overdue`, `due:none` | past due and not done / no due date |
 | `pri:A`, `pri:A-C`, `pri:none` | by priority |
 | `status:doing`, `status:any`, `status:none` | by `status:` tag |
+| `project:none`, `project:any` | tasks without / with a `+project` |
 | `progress:40`, `progress:>50`, `progress:<50`, `progress:25-75`, `progress:any`, `progress:none` | by `progress:` percent |
 | `-term` | negates any term, e.g. `-@waiting`, `-due:none` |
 
 Matching words are highlighted. `fs` saves the current search (or the selected
 project or context) to `[filters]`. Saved searches appear in the sidebar under
-SAVED and in the palette.
+SAVED and in the palette. **No project**, the last entry under PROJECTS,
+lists the tasks without a `+project`; it shows once at least one task has a
+project and one doesn't.
 
 ## Alerts
 
@@ -512,7 +516,8 @@ line carries two tags:
 
 - `kn:` (the link's ID) and `note:` are drawn in the theme's `link` color,
   and a linked task shows `⇄` beside its due date.
-- **Linked to notes** in the sidebar lists the linked tasks.
+- **Linked to notes** in the sidebar lists the linked tasks, and **Not linked
+  to notes** just below it lists the rest.
 - `:add_to_note` adds the task under the cursor to a note: pick one (or
   today's journal) from the list, typing to narrow it. katnotes writes the
   task into the note and the tags here, and the list reloads.

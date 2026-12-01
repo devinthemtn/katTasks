@@ -125,3 +125,28 @@ func TestStatusProgress(t *testing.T) {
 		}
 	}
 }
+
+func TestProjectNone(t *testing.T) {
+	with, without := todo.Parse("Call Mom +Family"), todo.Parse("Buy milk @errands")
+	for _, c := range []struct {
+		q             string
+		with, without bool
+	}{
+		{"project:none", false, true},
+		{"PROJECT:None", false, true},
+		{"project:any", true, false},
+		{"-project:none", true, false},
+		{"project:foo", false, false}, // plain text: nobody has it
+	} {
+		q := Parse(c.q)
+		if got := q.Match(with, now); got != c.with {
+			t.Errorf("%q on +Family task = %v", c.q, got)
+		}
+		if got := q.Match(without, now); got != c.without {
+			t.Errorf("%q on task without project = %v", c.q, got)
+		}
+	}
+	if Parse("project:none").Highlights("project:none") {
+		t.Error("project:none highlights text")
+	}
+}

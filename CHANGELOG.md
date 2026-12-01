@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- **No project** in the sidebar, last under PROJECTS, lists the tasks that
+  have no `+project`, in katTasks and katTasks-gui.
+- New search terms `project:none` and `project:any`. Saving a search from
+  **No project** saves `project:none`.
+- **Not linked to notes** in the sidebar, below **Linked to notes**, lists
+  the tasks that aren't linked to a katnotes note.
+
 ## 2.0.3 (2026-11-25)
 
 - `-v` works as `-version` does, in `katTasks` and `katTasks-gui`.

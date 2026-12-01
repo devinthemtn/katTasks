@@ -12,6 +12,7 @@
 //	due:today   due:overdue, due:none, or an exact date like due:2026-12-01
 //	pri:A       priority A; pri:A-C a range; pri:none no priority
 //	status:doing  that status: tag; status:any has one, status:none hasn't
+//	project:none  the task has no +project; project:any has at least one
 //	progress:50 that percent in progress:; progress:>50, progress:<50,
 //	            progress:25-75 (inclusive), progress:any, progress:none
 //	-term       any of the above, negated
@@ -38,6 +39,7 @@ const (
 	kPri
 	kStatus
 	kProgress
+	kProject // project:none / project:any
 )
 
 type term struct {
@@ -54,6 +56,8 @@ type term struct {
 	priLo, priHi byte // kPri; 0, 0 means no priority
 
 	status string // kStatus: lowercased; "" none, "*" any
+
+	anyProject bool // kProject: true for project:any, false for project:none
 
 	pctLo, pctHi int // kProgress, inclusive; -1, -1 means no progress tag
 }
@@ -131,6 +135,8 @@ func parseTerm(t *term, s string) {
 		case "any":
 			t.status = "*"
 		}
+	case strings.EqualFold(s, "project:none"), strings.EqualFold(s, "project:any"):
+		t.kind, t.anyProject = kProject, strings.EqualFold(s, "project:any")
 	case strings.HasPrefix(strings.ToLower(s), "progress:") && len(s) > 9:
 		parseProgress(t, strings.ToLower(s[9:]))
 	}
@@ -280,6 +286,8 @@ func (tm term) match(t *todo.Task, line, lower string, today time.Time) bool {
 			return t.Priority == 0
 		}
 		return t.Priority >= tm.priLo && t.Priority <= tm.priHi
+	case kProject:
+		return (len(t.Projects()) > 0) == tm.anyProject
 	case kStatus:
 		s, ok := t.Status()
 		switch tm.status {
@@ -322,7 +330,7 @@ func (tm term) match(t *todo.Task, line, lower string, today time.Time) bool {
 func (q Query) Highlights(word string) bool {
 	lw := strings.ToLower(word)
 	for _, tm := range q.terms {
-		if tm.neg || tm.kind == kDueRange || tm.kind == kDueDate || tm.kind == kDueDay || tm.kind == kDueOverdue || tm.kind == kDueNone || tm.kind == kPri || tm.kind == kStatus || tm.kind == kProgress {
+		if tm.neg || tm.kind == kDueRange || tm.kind == kDueDate || tm.kind == kDueDay || tm.kind == kDueOverdue || tm.kind == kDueNone || tm.kind == kPri || tm.kind == kStatus || tm.kind == kProgress || tm.kind == kProject {
 			continue
 		}
 		switch {

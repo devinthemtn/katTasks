@@ -68,6 +68,55 @@ func TestSidebarAndVisible(t *testing.T) {
 	}
 }
 
+func TestSidebarNoProject(t *testing.T) {
+	tasks := []*todo.Task{
+		todo.Parse("one +Work"),
+		todo.Parse("two @phone"),
+		todo.Parse("x three"),
+	}
+	side, _ := Sidebar(tasks, nil, now)
+	i := -1
+	for j, e := range side {
+		if e.Kind == NoProject {
+			i = j
+		}
+	}
+	if i < 0 || side[i-1].Kind != Project || side[i].Label() != "No project" || side[i].Count != 1 {
+		t.Fatalf("sidebar = %v, want No project after the projects, count 1", side)
+	}
+	if side[i].Kind.String() != "noproject" {
+		t.Errorf("String = %q", side[i].Kind.String())
+	}
+	vis := Visible(tasks, side[i], query.Query{}, false, "priority", now)
+	if len(vis) != 2 || vis[0] != tasks[1] || vis[1] != tasks[2] {
+		t.Errorf("visible = %v", vis)
+	}
+	if vis := Visible(tasks, side[i], query.Query{}, true, "priority", now); len(vis) != 1 {
+		t.Errorf("visible, done hidden = %v", vis)
+	}
+	if q := CurrentQuery(side[i], "milk", nil); q != "project:none milk" {
+		t.Errorf("CurrentQuery = %q", q)
+	}
+	if Find(side, NoProject, "") != i {
+		t.Error("Find NoProject")
+	}
+
+	// Without any projects it would just repeat All tasks.
+	side, _ = Sidebar(tasks[1:], nil, now)
+	for _, e := range side {
+		if e.Kind == NoProject {
+			t.Errorf("sidebar without projects has No project: %v", side)
+		}
+	}
+	// Every task has a project: nothing to show.
+	side, _ = Sidebar(tasks[:1], nil, now)
+	for _, e := range side {
+		if e.Kind == NoProject {
+			t.Errorf("sidebar has No project with none unfiled: %v", side)
+		}
+	}
+}
+
 func TestDueLabel(t *testing.T) {
 	for _, c := range []struct {
 		date, label string

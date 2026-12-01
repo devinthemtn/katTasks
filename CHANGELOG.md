@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.1.0 (2026-11-30)
 
 - **No project** in the sidebar, last under PROJECTS, lists the tasks that
   have no `+project`, in katTasks and katTasks-gui.

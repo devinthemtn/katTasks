@@ -213,6 +213,8 @@ tasks:
     desc: Install katTasks and katTasks-gui into BINDIR (default $GOPATH/bin); in WSL, the Windows versions too
     silent: true
     cmds:
+      # Ring the terminal bell when install ends, whether it worked or failed.
+      - defer: printf '\a'
       - task: build
       - task: build-gui
       - install -m 755 {{.BIN_DIR}}/katTasks{{.EXE}} {{.GUI_DIR}}/bin/katTasks-gui{{.EXE}} "{{.BINDIR}}/"

@@ -337,7 +337,7 @@ func (m Model) taskRow(t *todo.Task, hide map[string]bool, now time.Time) TaskRo
 			}
 			st = "tag"
 			if listview.IsLinkTag(word) {
-				st = "link"
+				st = "linktag"
 			}
 		}
 		r.Words = append(r.Words, Word{Text: word, Style: st, Match: !t.Done && m.q.Highlights(word)})

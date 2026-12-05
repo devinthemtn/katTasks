@@ -372,7 +372,7 @@ func (m Model) taskWords(t *todo.Task, r row, on func(lipgloss.Style) lipgloss.S
 			}
 			st = m.st.tag
 			if listview.IsLinkTag(word) {
-				st = m.st.link
+				st = m.st.linkTag
 			}
 		}
 		st = on(st)

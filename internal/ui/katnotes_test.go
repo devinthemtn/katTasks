@@ -101,7 +101,7 @@ func TestAddToNote(t *testing.T) {
 	for _, w := range row.Words {
 		styles[w.Text] = w.Style
 	}
-	if styles["kn:abc123"] != "link" || styles["note:page/garden"] != "link" {
+	if styles["kn:abc123"] != "linktag" || styles["note:page/garden"] != "linktag" {
 		t.Errorf("word styles %v", styles)
 	}
 	if v := m.View(); !strings.Contains(v, "⇄") || !strings.Contains(v, "Linked to notes") {

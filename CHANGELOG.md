@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.1.1 (2026-12-05)
+
+- `kn:` and `note:` tags are drawn faded in the task list, so they don't
+  stand out as much as the task text, in katTasks and katTasks-gui. The ⇄
+  badge keeps its full color.
+- `task install` rings the terminal bell when it finishes, whether it
+  worked or failed.
+
 ## 2.1.0 (2026-11-30)
 
 - **No project** in the sidebar, last under PROJECTS, lists the tasks that

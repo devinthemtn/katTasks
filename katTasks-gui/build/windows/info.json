@@ -1,10 +1,10 @@
 {
 	"fixed": {
-		"file_version": "2.1.0"
+		"file_version": "2.1.1"
 	},
 	"info": {
 		"0409": {
-			"ProductVersion": "2.1.0",
+			"ProductVersion": "2.1.1",
 			"CompanyName": "devinthemtn",
 			"FileDescription": "Keyboard-driven todo.txt task manager",
 			"LegalCopyright": "© 2026 devinthemtn",

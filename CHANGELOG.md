@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.2.0 (2026-12-09)
 
 - New `/alert` while adding or editing a task, in katTasks and katTasks-gui:
   a list of quick timers (5, 15, 30 min, 1 hour) and pomodoro timers (25 min

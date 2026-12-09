@@ -22,15 +22,33 @@ if ($env:KATTASKS_POPUP -eq '1') {
   if ($sound -eq 'default') { $audio = '<audio src="ms-winsoundevent:Notification.Reminder"/>' }
   $null = [Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime]
   $null = [Windows.Data.Xml.Dom.XmlDocument, Windows.Data.Xml.Dom, ContentType = WindowsRuntime]
+  # A ringing alarm stays on screen with a Stop button.
+  $scenario, $actions = '', ''
+  if ($env:KATTASKS_RING) {
+    $scenario = ' scenario="reminder"'
+    $actions = '<actions><action content="Stop" arguments="stop" activationType="foreground"/></actions>'
+  }
   $x = New-Object Windows.Data.Xml.Dom.XmlDocument
-  $x.LoadXml("<toast><visual><binding template=""ToastGeneric""><text>$t</text><text>$b</text></binding></visual>$audio</toast>")
+  $x.LoadXml("<toast$scenario><visual><binding template=""ToastGeneric""><text>$t</text><text>$b</text></binding></visual>$actions$audio</toast>")
   $app = '{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\WindowsPowerShell\v1.0\powershell.exe'
-  [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier($app).Show([Windows.UI.Notifications.ToastNotification]::new($x))
+  $toast = [Windows.UI.Notifications.ToastNotification]::new($x)
+  $toast.Tag = 'katTasks' + [guid]::NewGuid().ToString('N').Substring(0, 8)
+  [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier($app).Show($toast)
 }
 if ($sound -eq 'file' -and $env:KATTASKS_RING) {
   $p = New-Object System.Media.SoundPlayer $env:KATTASKS_SOUNDFILE
   $p.PlayLooping()
-  Start-Sleep -Seconds ([int]$env:KATTASKS_RING)
+  # Ring until the time is up, or until the toast leaves the notification
+  # history: Stop was pressed or the toast was closed. (Windows PowerShell
+  # can't subscribe to the toast's own events.)
+  $end = (Get-Date).AddSeconds([int]$env:KATTASKS_RING)
+  while ((Get-Date) -lt $end) {
+    Start-Sleep -Milliseconds 400
+    if ($toast) {
+      $shown = [Windows.UI.Notifications.ToastNotificationManager]::History.GetHistory($app) | Where-Object { $_.Tag -eq $toast.Tag }
+      if (-not $shown) { break }
+    }
+  }
   $p.Stop()
 } elseif ($sound -eq 'file') {
   (New-Object System.Media.SoundPlayer $env:KATTASKS_SOUNDFILE).PlaySync()
@@ -75,7 +93,7 @@ func sendPowerShell(title, body string, s Settings, wsl bool) error {
 		"KATTASKS_SOUND="+sound, "KATTASKS_SOUNDFILE="+s.SoundFile)
 	dir := ""
 	if wsl {
-		share := "KATTASKS_TITLE/u:KATTASKS_BODY/u:KATTASKS_POPUP/u:KATTASKS_SOUND/u:KATTASKS_SOUNDFILE/up:KATTASKS_RING/u"
+		share := "KATTASKS_TITLE:KATTASKS_BODY:KATTASKS_POPUP:KATTASKS_SOUND:KATTASKS_SOUNDFILE/p:KATTASKS_RING"
 		if w := os.Getenv("WSLENV"); w != "" {
 			share = w + ":" + share
 		}

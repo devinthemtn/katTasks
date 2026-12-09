@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- An alarm's notification has a **Stop** button. Pressing it, or closing
+  the notification, stops the ringing instead of letting it ring for all of
+  `alarms.ring`. On Windows it's a toast that stays up until you act on it.
+  On Linux it needs notify-send 0.7.10 or later. On macOS it's an alert
+  with a Stop button.
+- Fixed: under WSL, alerts and alarms sent to Windows lost their text,
+  sound and ring time on the way to PowerShell, so nothing showed or rang.
+
 ## 2.2.0 (2026-12-09)
 
 - New `/alert` while adding or editing a task, in katTasks and katTasks-gui:

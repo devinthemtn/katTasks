@@ -22,14 +22,19 @@ type call struct {
 	args []string
 }
 
+// pressStop is how long a fake notify-send --wait takes before the Stop
+// button is pressed; 0 is never.
+var pressStop time.Duration
+
 // fakeOS pretends that only the given programs are installed, records
 // what would run instead of running it, and fails the programs in fail.
+// A notify-send --wait waits for pressStop or until it's cancelled.
 func fakeOS(t *testing.T, wsl bool, installed []string, fail ...string) *[]call {
 	t.Helper()
 	var mu sync.Mutex
 	var calls []call
-	oldRun, oldLook, oldWSL := run, lookPath, isWSL
-	t.Cleanup(func() { run, lookPath, isWSL = oldRun, oldLook, oldWSL })
+	oldRun, oldRunCtx, oldLook, oldWSL, oldPress := run, runCtx, lookPath, isWSL, pressStop
+	t.Cleanup(func() { run, runCtx, lookPath, isWSL, pressStop = oldRun, oldRunCtx, oldLook, oldWSL, oldPress })
 	run = func(name string, args, env []string, dir string) error {
 		mu.Lock()
 		defer mu.Unlock()
@@ -38,6 +43,21 @@ func fakeOS(t *testing.T, wsl bool, installed []string, fail ...string) *[]call 
 			return errors.New(name + " failed")
 		}
 		return nil
+	}
+	runCtx = func(ctx context.Context, name string, args, env []string, dir string) error {
+		if err := run(name, args, env, dir); err != nil || !slices.Contains(args, "--wait") {
+			return err
+		}
+		var pressed <-chan time.Time
+		if pressStop > 0 {
+			pressed = time.After(pressStop)
+		}
+		select {
+		case <-pressed:
+			return nil
+		case <-ctx.Done():
+			return ctx.Err()
+		}
 	}
 	lookPath = func(name string) (string, error) {
 		if slices.Contains(installed, name) {
@@ -126,9 +146,68 @@ func TestSendRingsUntilDone(t *testing.T) {
 	}
 }
 
+// An alarm's notification has a Stop button, and pressing it stops the
+// ringing.
+func TestAlarmStopButton(t *testing.T) {
+	calls := fakeOS(t, false, []string{"notify-send", "paplay"})
+	pressStop = 20 * time.Millisecond
+	start := time.Now()
+	if err := send("t", "b", Settings{Popup: true, Urgent: true, Sound: true, SoundFile: "/tmp/ding.oga", Ring: time.Hour}); err != nil {
+		t.Fatal(err)
+	}
+	if time.Since(start) > 2*time.Second {
+		t.Errorf("rang for %v after Stop", time.Since(start))
+	}
+	i := slices.IndexFunc(*calls, func(c call) bool { return c.name == "notify-send" })
+	if i < 0 || !slices.Contains((*calls)[i].args, "stop=Stop") || !slices.Contains((*calls)[i].args, "--wait") {
+		t.Errorf("ran %v", *calls)
+	}
+}
+
+// Left alone, the alarm rings to the end and its notification is let go.
+func TestAlarmRingsToTheEnd(t *testing.T) {
+	calls := fakeOS(t, false, []string{"notify-send", "paplay"})
+	start := time.Now()
+	if err := send("t", "b", Settings{Popup: true, Urgent: true, Sound: true, SoundFile: "/tmp/ding.oga", Ring: 30 * time.Millisecond}); err != nil {
+		t.Fatal(err)
+	}
+	if time.Since(start) < 30*time.Millisecond || len(*calls) < 3 {
+		t.Errorf("rang %d times in %v", len(*calls)-1, time.Since(start))
+	}
+}
+
+// A notify-send without --wait shows the plain notification, and the alarm
+// rings anyway.
+func TestAlarmWithOldNotifySend(t *testing.T) {
+	calls := fakeOS(t, false, []string{"notify-send", "paplay"})
+	inner := run
+	run = func(name string, args, env []string, dir string) error {
+		err := inner(name, args, env, dir)
+		if slices.Contains(args, "--wait") {
+			return errors.New("Unknown option --wait")
+		}
+		return err
+	}
+	if err := send("t", "b", Settings{Popup: true, Urgent: true, Sound: true, SoundFile: "/tmp/ding.oga", Ring: 30 * time.Millisecond}); err != nil {
+		t.Fatal(err)
+	}
+	var plain, plays int
+	for _, c := range *calls {
+		switch {
+		case c.name == "notify-send" && !slices.Contains(c.args, "--wait"):
+			plain++
+		case c.name == "paplay":
+			plays++
+		}
+	}
+	if plain != 1 || plays < 2 {
+		t.Errorf("%d plain notifications, %d plays: %v", plain, plays, names(*calls))
+	}
+}
+
 func TestRingStopsOnError(t *testing.T) {
 	n := 0
-	err := ring(time.Hour, func() error { n++; return errors.New("no sound") })
+	err := ring(context.Background(), time.Hour, func(context.Context) error { n++; return errors.New("no sound") })
 	if err == nil || n != 1 {
 		t.Errorf("played %d times, err %v", n, err)
 	}

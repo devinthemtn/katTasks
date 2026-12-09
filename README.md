@@ -438,7 +438,12 @@ task (or removing the tag) clears it.
 
 It rings with a built-in beep-beep-beep-beep for `alarms.ring` (30 seconds
 by default), or with your own `sound_file`, and with an urgent notification
-if `popup` is on. Alarms are sent like [alerts](#alerts): by katTasks,
+if `popup` is on. The notification has a **Stop** button: pressing it, or
+closing the notification, stops the ringing. On Windows (and WSL) it's a
+toast that stays on screen until you do. On Linux it needs notify-send
+0.7.10 or later; an older one, or gdbus, shows the notification without the
+button. On macOS it's an alert with a Stop button rather than a
+notification. Alarms are sent like [alerts](#alerts): by katTasks,
 katTasks-gui and `katTasks remind` in the background, once each, and up to
 15 minutes late after sleep. Done tasks don't ring. When a `rec:` task is
 completed, its next copy's alarm moves along with its due date.

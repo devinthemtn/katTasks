@@ -2,6 +2,7 @@ package alert
 
 import (
 	"bytes"
+	"context"
 	"fmt"
 	"os/exec"
 	"strings"
@@ -22,21 +23,31 @@ func Test(s Settings) error {
 	return Send(Alert{Text: "This is how a katTasks reminder looks", At: now}, s)
 }
 
-// run and lookPath reach the OS; tests replace them to see what would run.
+// run, runCtx and lookPath reach the OS; tests replace them to see what
+// would run.
 var (
 	run      = runCommand
+	runCtx   = runCommandContext
 	lookPath = exec.LookPath
 )
 
 // runCommand runs a command, and turns a failure into an error that
 // includes what it printed.
 func runCommand(name string, args []string, env []string, dir string) error {
-	c := exec.Command(name, args...)
+	return runCommandContext(context.Background(), name, args, env, dir)
+}
+
+// runCommandContext is runCommand, killing the command when ctx is done.
+func runCommandContext(ctx context.Context, name string, args []string, env []string, dir string) error {
+	c := exec.CommandContext(ctx, name, args...)
 	c.Env, c.Dir = env, dir
 	hide(c)
 	var out bytes.Buffer
 	c.Stdout, c.Stderr = &out, &out
 	if err := c.Run(); err != nil {
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
 		msg := strings.TrimSpace(out.String())
 		if i := strings.IndexByte(msg, '\n'); i >= 0 {
 			msg = msg[:i]
@@ -50,14 +61,18 @@ func runCommand(name string, args []string, env []string, dir string) error {
 }
 
 // ring plays a sound with play over and over until d has passed (at least
-// once), for alarms.
-func ring(d time.Duration, play func() error) error {
+// once), for alarms. It stops early, without an error, when ctx is done:
+// the alarm's Stop button was pressed.
+func ring(ctx context.Context, d time.Duration, play func(context.Context) error) error {
 	end := time.Now().Add(d)
 	for {
-		if err := play(); err != nil {
+		if err := play(ctx); err != nil {
+			if ctx.Err() != nil {
+				return nil
+			}
 			return err
 		}
-		if !time.Now().Before(end) {
+		if ctx.Err() != nil || !time.Now().Before(end) {
 			return nil
 		}
 	}

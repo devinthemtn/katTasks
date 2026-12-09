@@ -21,6 +21,9 @@
   that won't go off says why in the footer: alerts or alarms are off in the
   settings, `[alerts]` popup and sound are both off, or it's in the past.
   `katTasks add` notes it too when alerts are off.
+- A task still open whose alarm or alert has gone off is outlined in the
+  overdue color: a box around the row in katTasks-gui, a `│` at each end of
+  it in katTasks. Its badge is bold overdue instead of faint.
 - Scripts get `kat.now`, `kat.alarm_in("25m")` and `kat.alert_in("25m")`.
 - `katTasks alarm +5 …` reads a bare number as minutes.
 

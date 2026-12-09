@@ -99,6 +99,9 @@ html, body, #app { margin: 0; height: 100%; overflow: hidden; }
 .task .badge { flex: none; }
 .task.cur { background: var(--cursor-bg); }
 .task.marked { background: var(--selected-bg); }
+/* An open task whose alarm: or alert: has gone off. An inset outline
+   doesn't move the row or its neighbours. */
+.task.gone { outline: 1px solid var(--overdue); outline-offset: -1px; border-radius: 3px; }
 .task:hover:not(.cur):not(.marked) { background: color-mix(in srgb, var(--cursor-bg) 45%, transparent); }
 .task .box:hover { color: var(--ok); }
 .empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }

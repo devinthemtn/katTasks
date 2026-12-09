@@ -8,8 +8,11 @@ import (
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/lipgloss"
+	"github.com/charmbracelet/x/ansi"
 
 	"github.com/devinthemtn/katTasks/internal/config"
+	"github.com/devinthemtn/katTasks/internal/listview"
 	"github.com/devinthemtn/katTasks/internal/todo"
 )
 
@@ -293,5 +296,36 @@ func TestAlertOffWarning(t *testing.T) {
 	m.cfg.Alarms.Enabled = true
 	if m = add("Old alarm:2020-01-01T0700"); !strings.Contains(m.status, "in the past") {
 		t.Fatalf("past alarm: %q", m.status)
+	}
+}
+
+func TestPassedAlarmStandsOut(t *testing.T) {
+	m := scriptModel(t, nil)
+	now := time.Now()
+	for _, line := range []string{"Tea alert:2020-01-01T0700", "Wake alarm:2020-01-01T0700"} {
+		task := todo.Parse(line)
+		label, past := listview.AlarmLabel(task, now)
+		if !past {
+			t.Fatalf("%q should be past", line)
+		}
+		id := func(s lipgloss.Style) lipgloss.Style { return s }
+		if b := m.taskBadges(task, row{gone: true}, now, id); !strings.Contains(b, m.st.overdue.Render(" "+label)) {
+			t.Errorf("%q: badge %q isn't in the overdue style", line, b)
+		}
+
+		// Outlined: a bar at each end, and the row is no wider.
+		got := ansi.Strip(m.renderTask(task, row{}, 60, now))
+		if !strings.HasPrefix(got, "│") || !strings.HasSuffix(got, "│") || ansi.StringWidth(got) != 60 {
+			t.Errorf("%q: row %q", line, got)
+		}
+		// The cursor keeps its own marker on the left.
+		if got := ansi.Strip(m.renderTask(task, row{cursor: true, focused: true}, 60, now)); !strings.HasPrefix(got, "▌") || !strings.HasSuffix(got, "│") {
+			t.Errorf("%q: cursor row %q", line, got)
+		}
+	}
+	for _, line := range []string{"Tea alert:2099-01-01T0700", "x 2026-01-01 Tea alert:2020-01-01T0700", "Plain due:2020-01-01"} {
+		if got := ansi.Strip(m.renderTask(todo.Parse(line), row{}, 60, now)); strings.Contains(got, "│") {
+			t.Errorf("%q shouldn't be outlined: %q", line, got)
+		}
 	}
 }

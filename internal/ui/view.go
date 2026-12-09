@@ -244,14 +244,19 @@ func (m Model) viewList(w, h int) string {
 // row says how one task line is drawn.
 type row struct {
 	cursor, focused, marked bool
-	num, numW               int // task number and its column width; 0 = off
+	gone                    bool // its alarm: or alert: has gone off: outline it
+	num, numW               int  // task number and its column width; 0 = off
 	hide                    map[string]bool
 }
 
+// An open task whose alarm: or alert: has gone off is outlined, as far as
+// one line allows: a bar in the overdue color in the row's first cell
+// (unless the cursor or a mark is there) and its last.
 func (m Model) renderTask(t *todo.Task, r row, w int, now time.Time) string {
 	on := m.rowStyle(r)
+	_, r.gone = listview.AlarmLabel(t, now)
 	prefix := m.taskPrefix(t, r, on)
-	badge := m.taskBadges(t, now, on)
+	badge := m.taskBadges(t, r, now, on)
 	text := m.taskWords(t, r, on)
 
 	avail := max(w-lipgloss.Width(prefix)-lipgloss.Width(badge), 4)
@@ -281,6 +286,8 @@ func (m Model) rowStyle(r row) func(lipgloss.Style) lipgloss.Style {
 func (m Model) taskPrefix(t *todo.Task, r row, on func(lipgloss.Style) lipgloss.Style) string {
 	marker := on(m.st.prompt).Render(" ")
 	switch {
+	case r.gone && !r.cursor && !r.marked:
+		marker = on(m.st.overdue).Render("│")
 	case r.cursor:
 		marker = on(m.st.prompt).Render("▌")
 	case r.marked:
@@ -303,8 +310,8 @@ func (m Model) taskPrefix(t *todo.Task, r row, on func(lipgloss.Style) lipgloss.
 }
 
 // taskBadges is the end of a row: status, progress, alarm, recurrence and
-// due date.
-func (m Model) taskBadges(t *todo.Task, now time.Time, on func(lipgloss.Style) lipgloss.Style) string {
+// due date. Its last cell is a space, or the outline's right bar.
+func (m Model) taskBadges(t *todo.Task, r row, now time.Time, on func(lipgloss.Style) lipgloss.Style) string {
 	badge := ""
 	status, doing, progress := listview.WorkLabels(t)
 	if status != "" {
@@ -318,9 +325,11 @@ func (m Model) taskBadges(t *todo.Task, now time.Time, on func(lipgloss.Style) l
 		badge += on(m.st.context).Render(" " + progress)
 	}
 	if label, past := listview.AlarmLabel(t, now); label != "" {
+		// One that has gone off on a task still open stands out, like an
+		// overdue due date: it's waiting on you.
 		st := m.st.today
 		if past {
-			st = m.st.faint
+			st = m.st.overdue
 		}
 		badge += on(st).Render(" " + label)
 	}
@@ -339,8 +348,12 @@ func (m Model) taskBadges(t *todo.Task, now time.Time, on func(lipgloss.Style) l
 		if t.Done {
 			st = m.st.faint
 		}
-		badge += on(st).Render(" " + label + " ")
-	} else if badge != "" {
+		badge += on(st).Render(" " + label)
+	}
+	switch {
+	case r.gone:
+		badge += on(m.st.overdue).Render("│")
+	case badge != "":
 		badge += on(m.st.text).Render(" ")
 	}
 	return badge

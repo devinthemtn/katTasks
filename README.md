@@ -429,7 +429,12 @@ opens a picker:
 `tab` on an `alarm:` already in the line opens the picker on it again. In
 katTasks-gui you can also click a day (double-click sets it) and the time's
 arrows. A new alarm starts at `alarms.default_time`, today if that's still
-ahead and tomorrow if not. The list shows it as `⏰ tomorrow 5:30`.
+ahead and tomorrow if not. The list shows it as `⏰ tomorrow 5:30`. Once an
+alarm or alert has gone off, the task is outlined in the overdue color while
+it's still open, and its badge turns bold overdue too, so what you haven't
+dealt with stands out. katTasks-gui draws a box around the row; in the
+terminal there's a `│` at each end of it. Completing the
+task (or removing the tag) clears it.
 
 It rings with a built-in beep-beep-beep-beep for `alarms.ring` (30 seconds
 by default), or with your own `sound_file`, and with an urgent notification

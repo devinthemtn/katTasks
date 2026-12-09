@@ -307,3 +307,17 @@ func TestShortDuration(t *testing.T) {
 		}
 	}
 }
+
+func TestAddWarnsAlertsOff(t *testing.T) {
+	f := newFixture(t)
+	if out := f.ok("add", "Tea", "alert:20m"); strings.Contains(out, "Alerts are off") {
+		t.Errorf("alerts are on: %q", out)
+	}
+	f.cfg.Alerts.Enabled = false
+	if out := f.ok("add", "Tea", "alert:20m"); !strings.Contains(out, "Alerts are off") {
+		t.Errorf("no warning: %q", out)
+	}
+	if out := f.ok("add", "Plain"); strings.Contains(out, "Alerts are off") {
+		t.Errorf("no alert: on the task: %q", out)
+	}
+}

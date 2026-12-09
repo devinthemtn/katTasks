@@ -246,7 +246,8 @@
     [{ text: '+project ', style: 'project' }, { text: '@context ', style: 'context' }, { text: 'key:value ', style: 'tag' }, { text: '{{highlight}}', style: 'highlight' }],
     [{ text: 'due:', style: 'tag' }, { text: 'opens a calendar, or type today fri +3d 2026-12-01', style: 'dim' }],
     [{ text: 'rec:', style: 'tag' }, { text: '1w 3d 5b 1m 1y · rec:+1w counts from due', style: 'dim' }],
-    [{ text: 'alarm:', style: 'tag' }, { text: 'opens a date and time picker; rings like an alarm clock', style: 'dim' }],
+    [{ text: 'alarm:', style: 'tag' }, { text: 'opens a date and time picker; rings like an alarm clock · or ', style: 'dim' }, { text: '/alert', style: 'tag' }, { text: ' for quick timers', style: 'dim' }],
+    [{ text: 'alert:', style: 'tag' }, { text: '3h5m 20m 90 · one alert that long from now, short sound', style: 'dim' }],
     [{ text: 'at:', style: 'tag' }, { text: '930 1400 3pm · on its due: day, or daily; agenda + alerts', style: 'dim' }],
     [{ text: 'status:doing progress:40 ', style: 'tag' }, { text: 'in progress · i > < in the list', style: 'dim' }],
     [{ text: '/name ', style: 'key' }, { text: 'run a Lua script from scripts/', style: 'dim' }],
@@ -474,13 +475,17 @@
             <div class="line prompt">{c.prompt}</div>
             <div class="line">&nbsp;</div>
             {#each c.options ?? [] as o, i}
-              <div class="line choicerow" class:sel={i === c.idx} onclick={() => pick(i, true)} role="button" tabindex="-1"><span class="dim">&nbsp;{i + 1}&nbsp;&nbsp;</span>{o}</div>
+              <div class="line choicerow" class:sel={i === c.idx} onclick={() => pick(i, true)} role="button" tabindex="-1">{#if !c.typedHint}<span class="dim">&nbsp;{i + 1}&nbsp;&nbsp;</span>{:else}&nbsp;{/if}{o}</div>
             {/each}
+            {#if c.typedHint}
+              <div class="line">&nbsp;</div>
+              <div class="line">{#if c.typed}<span class="chip">{c.typed}</span><span class="dim">&nbsp;{c.typedHint} · enter sets it</span>{:else}<span class="dim">or type {c.typedHint}</span>{/if}</div>
+            {/if}
             <div class="line">&nbsp;</div>
             <div class="line btnline">
-              <button class="btn pos on" onclick={() => key('enter')}><span>Pick</span><kbd>enter</kbd></button>
+              <button class="btn pos on" onclick={() => key('enter')}><span>{c.typed ? 'Set' : 'Pick'}</span><kbd>enter</kbd></button>
               <button class="btn neg" onclick={() => key('esc')}><span>Cancel</span><kbd>esc</kbd></button>
-              <span class="dim">&nbsp;<span class="bold">↑↓</span> choose · <span class="bold">1–{c.options?.length ?? 0}</span> or first letter picks</span>
+              <span class="dim">&nbsp;<span class="bold">↑↓</span> choose · {#if c.typedHint}<span class="bold">0–9</span> types {c.typedHint} · first letter picks{:else}<span class="bold">1–{c.options?.length ?? 0}</span> or first letter picks{/if}</span>
             </div>
           {:else}
             {#each popupHelp as l}<div class="line"><Text segs={l} /></div>{/each}

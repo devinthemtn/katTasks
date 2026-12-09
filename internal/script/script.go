@@ -8,11 +8,18 @@
 //	kat.tasks()      every task in todo.txt
 //	kat.date(s)      "fri", "+3d", "tomorrow"… as YYYY-MM-DD, or nil
 //	kat.today        today as YYYY-MM-DD
+//	kat.now          the time now as HH:MM
+//	kat.alarm_in(d)  "25m", "1h30m" or 90 (minutes) from now as an
+//	                 alarm:YYYY-MM-DDTHHMM word, or nil
+//	kat.alert_in(d)  the same as an alert: word: a one-time alert with
+//	                 the short alert sound instead of the alarm's ring
 //	kat.add(line)    add a task
 //	kat.update(line) replace the task under the cursor (from : only)
 //	kat.status(msg)  show a message in the footer (print does the same)
-//	kat.choose(prompt, {opts})  ask the user to pick one (inline only);
-//	                 returns the chosen string, or nil if cancelled
+//	kat.choose(prompt, {opts} [, {typed = "hint"}])  ask the user to pick
+//	                 one (inline only); returns the chosen string, or nil if
+//	                 cancelled. With typed, digits are typed instead of
+//	                 picking a row, and enter returns what was typed.
 //	kat.replace(line) replace the whole task being typed (inline only)
 //
 // A task is a table with line, text, done, priority, due, projects,
@@ -23,12 +30,14 @@ package script
 import (
 	"bufio"
 	"context"
+	"embed"
 	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 
 	lua "github.com/yuin/gopher-lua"
@@ -43,7 +52,49 @@ const Timeout = 2 * time.Second
 type Script struct {
 	Name string // file name without .lua
 	Desc string // first "-- " comment line, if any
-	Path string
+	Path string // empty for a built-in
+	Src  string // a built-in's source
+}
+
+//go:embed builtin/*.lua
+var builtinFS embed.FS
+
+// Builtins are the scripts that ship with katTasks, such as /alert.
+var Builtins = sync.OnceValue(func() []Script {
+	ents, _ := builtinFS.ReadDir("builtin")
+	var out []Script
+	for _, e := range ents {
+		name, ok := strings.CutSuffix(e.Name(), ".lua")
+		if !ok {
+			continue
+		}
+		src, err := builtinFS.ReadFile("builtin/" + e.Name())
+		if err != nil {
+			continue
+		}
+		out = append(out, Script{Name: name, Desc: firstComment(string(src)), Src: string(src)})
+	}
+	return out
+})
+
+// Builtin reports whether s ships with katTasks rather than being a file.
+func (s Script) Builtin() bool { return s.Path == "" }
+
+// ListAll returns the built-in scripts and those in dir, sorted by name. A
+// script in dir replaces a built-in of the same name.
+func ListAll(dir string) []Script {
+	out := List(dir)
+	have := map[string]bool{}
+	for _, s := range out {
+		have[s.Name] = true
+	}
+	for _, b := range Builtins() {
+		if !have[b.Name] {
+			out = append(out, b)
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
+	return out
 }
 
 // Dir is the scripts folder for a config folder.
@@ -79,8 +130,13 @@ func description(path string) string {
 	if !sc.Scan() {
 		return ""
 	}
-	line := strings.TrimSpace(sc.Text())
-	if d, ok := strings.CutPrefix(line, "--"); ok {
+	return firstComment(sc.Text())
+}
+
+// firstComment is the text of src's first line if it is a "--" comment.
+func firstComment(src string) string {
+	line, _, _ := strings.Cut(src, "\n")
+	if d, ok := strings.CutPrefix(strings.TrimSpace(line), "--"); ok {
 		return strings.TrimSpace(d)
 	}
 	return ""
@@ -104,6 +160,7 @@ type Env struct {
 type Choice struct {
 	Prompt  string
 	Options []string
+	Typed   string // when set, digits are typed (this says what they mean)
 }
 
 // Result is what a script asked for.
@@ -140,6 +197,20 @@ func Run(s Script, env Env) (Result, error) {
 	kat := L.NewTable()
 	L.SetField(kat, "input", lua.LString(env.Input))
 	L.SetField(kat, "today", lua.LString(env.Now.Format(todo.DateLayout)))
+	L.SetField(kat, "now", lua.LString(env.Now.Format("15:04")))
+	in := func(key string) *lua.LFunction {
+		return L.NewFunction(func(L *lua.LState) int {
+			d, ok := todo.ParseIn(L.ToStringMeta(L.CheckAny(1)).String())
+			if !ok {
+				L.Push(lua.LNil)
+				return 1
+			}
+			L.Push(lua.LString(key + ":" + todo.FormatAlarm(env.Now.Add(d).Round(time.Minute))))
+			return 1
+		})
+	}
+	L.SetField(kat, "alarm_in", in("alarm"))
+	L.SetField(kat, "alert_in", in("alert"))
 	if env.Current != nil {
 		L.SetField(kat, "task", taskTable(L, env.Current))
 	}
@@ -210,6 +281,11 @@ func Run(s Script, env Env) (Result, error) {
 			return 1
 		}
 		choice = &Choice{Prompt: prompt, Options: list}
+		if o, ok := L.Get(3).(*lua.LTable); ok {
+			if h := o.RawGetString("typed"); h != lua.LNil {
+				choice.Typed = L.ToStringMeta(h).String()
+			}
+		}
 		L.RaiseError("%s", errChoose)
 		return 0
 	}))
@@ -223,7 +299,13 @@ func Run(s Script, env Env) (Result, error) {
 	}))
 	L.SetGlobal("kat", kat)
 
-	if err := L.DoFile(s.Path); err != nil {
+	var err error
+	if s.Builtin() {
+		err = L.DoString(s.Src)
+	} else {
+		err = L.DoFile(s.Path)
+	}
+	if err != nil {
 		if choice != nil {
 			// Waiting on the user; nothing else the script did counts yet.
 			return Result{Choice: choice}, nil

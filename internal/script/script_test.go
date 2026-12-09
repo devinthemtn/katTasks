@@ -73,3 +73,84 @@ return kat.input .. "|" .. kat.date("fri") .. "|" .. t.priority .. t.due .. t.pr
 		t.Error("nil should give no output")
 	}
 }
+
+func TestBuiltins(t *testing.T) {
+	var alert Script
+	for _, s := range Builtins() {
+		if s.Name == "alert" {
+			alert = s
+		}
+	}
+	if alert.Src == "" || alert.Desc == "" || alert.Path != "" {
+		t.Fatalf("no built-in alert: %+v", alert)
+	}
+
+	dir := t.TempDir()
+	write(t, dir, "zed", "return 1")
+	got := ListAll(dir)
+	if len(got) != 2 || got[0].Name != "alert" || got[0].Src == "" || got[1].Name != "zed" {
+		t.Fatalf("ListAll = %+v", got)
+	}
+	mine := write(t, dir, "alert", "-- mine\nreturn 'x'")
+	got = ListAll(dir)
+	if len(got) != 2 || got[0] != (Script{Name: "alert", Desc: "mine", Path: mine.Path}) {
+		t.Fatalf("a user alert.lua should replace the built-in: %+v", got)
+	}
+}
+
+func TestAlertScript(t *testing.T) {
+	alert, _ := func() (Script, bool) {
+		for _, s := range Builtins() {
+			if s.Name == "alert" {
+				return s, true
+			}
+		}
+		return Script{}, false
+	}()
+	now := time.Date(2026, 12, 9, 15, 20, 40, 0, time.Local)
+	env := Env{Inline: true, Now: now}
+	res, err := Run(alert, env)
+	if err != nil || res.Choice == nil || len(res.Choice.Options) != 9 || res.Choice.Typed != "minutes" {
+		t.Fatalf("should ask first: %+v %v", res, err)
+	}
+	if !strings.Contains(res.Choice.Prompt, "15:20") {
+		t.Errorf("prompt %q", res.Choice.Prompt)
+	}
+
+	env.Answers = []string{"Pomodoro (25 min focus)"}
+	res, err = Run(alert, env)
+	if err != nil || res.Output != "alert:2026-12-09T1546" || res.Replace == nil || *res.Replace != "Pomodoro done" {
+		t.Fatalf("pomodoro: %+v %v", res, err)
+	}
+
+	env.Input, env.Answers = "Call mum", []string{"15 min"}
+	res, _ = Run(alert, env)
+	if res.Output != "alert:2026-12-09T1536" || res.Replace != nil {
+		t.Fatalf("with text: %+v", res)
+	}
+
+	env.Input, env.Answers = "", []string{"20"}
+	res, _ = Run(alert, env)
+	if res.Output != "alert:2026-12-09T1541" || res.Replace == nil || *res.Replace != "Timer 20 min" {
+		t.Fatalf("typed minutes: %+v", res)
+	}
+
+	env.Answers = []string{"0"}
+	if res, _ = Run(alert, env); res.HasOutput {
+		t.Fatalf("0 minutes should drop the word: %+v", res)
+	}
+
+	env.Answers = []string{""}
+	if res, _ = Run(alert, env); res.HasOutput {
+		t.Fatalf("cancel should drop the word: %+v", res)
+	}
+}
+
+func TestAlarmIn(t *testing.T) {
+	dir := t.TempDir()
+	s := write(t, dir, "x", `return kat.alarm_in("1h30m") .. " " .. kat.alert_in(10) .. " " .. tostring(kat.alarm_in("soon")) .. " " .. kat.now`)
+	res, err := Run(s, Env{Now: time.Date(2026, 12, 9, 23, 50, 0, 0, time.Local)})
+	if err != nil || res.Output != "alarm:2026-12-10T0120 alert:2026-12-10T0000 nil 23:50" {
+		t.Fatalf("%q %v", res.Output, err)
+	}
+}

@@ -36,6 +36,15 @@ type Alert struct {
 	Text  string    // the task, without its tags
 	At    time.Time // the task's at: time on its day
 	Alarm bool      // an alarm: tag, rather than an at: reminder
+	Timed bool      // an alert: tag: at At exactly, with no lead
+}
+
+// Fires is when a goes off: At, less lead for an at: reminder.
+func (a Alert) Fires(lead time.Duration) time.Time {
+	if a.Alarm || a.Timed {
+		return a.At
+	}
+	return a.At.Add(-lead)
 }
 
 // Message is the notification's title and body.
@@ -89,6 +98,36 @@ func Alarms(tasks []*todo.Task, now time.Time) []Alert {
 	return AlarmsBetween(tasks, now.Add(-CatchUp), now)
 }
 
+// Timed returns the alert: tags that should go off at now: those whose
+// time has passed by less than CatchUp.
+func Timed(tasks []*todo.Task, now time.Time) []Alert {
+	return TimedBetween(tasks, now.Add(-CatchUp), now)
+}
+
+// TimedBetween returns the alert: tags that go off after from and up to
+// to, soonest first. They're delivered like at: alerts, but once, at their
+// own time, with no lead.
+func TimedBetween(tasks []*todo.Task, from, to time.Time) []Alert {
+	return dated(tasks, from, to, (*todo.Task).AlertTime, Alert{Timed: true})
+}
+
+// dated returns kind, filled in, for each open task whose timeOf falls
+// after from and up to to, soonest first.
+func dated(tasks []*todo.Task, from, to time.Time, timeOf func(*todo.Task) (time.Time, bool), kind Alert) []Alert {
+	var out []Alert
+	for _, t := range tasks {
+		at, ok := timeOf(t)
+		if t.Done || !ok || !at.After(from) || at.After(to) {
+			continue
+		}
+		a := kind
+		a.Task, a.Text, a.At = t, alertText(t), at
+		out = append(out, a)
+	}
+	sortAlerts(out)
+	return out
+}
+
 // Between returns the at: alerts that go off after from and up to to,
 // soonest first: open tasks with an at: tag, on their due: day, or every
 // day without one, lead before the at: time. Times written loosely in a
@@ -133,16 +172,7 @@ func Between(tasks []*todo.Task, from, to time.Time, lead time.Duration) []Alert
 // AlarmsBetween returns the alarms that ring after from and up to to,
 // soonest first: open tasks with an alarm: tag.
 func AlarmsBetween(tasks []*todo.Task, from, to time.Time) []Alert {
-	var out []Alert
-	for _, t := range tasks {
-		at, ok := t.Alarm()
-		if t.Done || !ok || !at.After(from) || at.After(to) {
-			continue
-		}
-		out = append(out, Alert{Task: t, Text: alertText(t), At: at, Alarm: true})
-	}
-	sortAlerts(out)
-	return out
+	return dated(tasks, from, to, (*todo.Task).Alarm, Alert{Alarm: true})
 }
 
 func sortAlerts(as []Alert) {
@@ -172,8 +202,11 @@ func MarkerDir() string {
 // changing alerts.lead doesn't repeat an alert.
 func key(a Alert) string {
 	kind := "at"
-	if a.Alarm {
+	switch {
+	case a.Alarm:
 		kind = "alarm"
+	case a.Timed:
+		kind = "alert"
 	}
 	h := sha1.Sum([]byte(kind + "\x00" + a.At.Format(time.RFC3339) + "\x00" + a.Text))
 	return hex.EncodeToString(h[:])
@@ -326,6 +359,7 @@ func (o Options) Check() error {
 	}
 	if s := SettingsOf(cfg); cfg.Alerts.Enabled && (s.Popup || s.Sound) {
 		send(Pending(tasks, now, cfg.Alerts.LeadTime), s)
+		send(Timed(tasks, now), s)
 	}
 	return errors.Join(errs...)
 }

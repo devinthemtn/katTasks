@@ -381,6 +381,34 @@ remind -install` from Windows once if you want it. On macOS the
 notifications come from Script Editor, which macOS may ask you to allow the
 first time.
 
+### Quick timers: `/alert`
+
+For "remind me in 20 minutes", type `/alert` (or `/al` and `tab`) while
+adding or editing a task. A list opens:
+
+| | |
+|---|---|
+| type a number, then `enter` | that many minutes: `20` `enter` alerts in 20 min |
+| `↑` `↓` and `enter`, or a click | a preset: 5, 15, 30 min, 1 hour; Pomodoro (25 min focus); short break (5 min); long break (15 min); focus block (50 min) and the break after it (10 min) |
+| `p`, `s`, `l` | Pomodoro, short break, long break |
+| `esc` | cancel |
+
+The `/alert` word becomes an `alert:` tag that far from now, such as
+`alert:2026-12-09T1545`. An `alert:` goes off once, at exactly that time (no
+`lead`), the same way as an `at:` alert: a notification and the short alert
+sound from `[alerts]`, not an alarm's ring. The list shows it as `🔔 15:45`.
+On an empty line `/alert` also fills in text, such as `Pomodoro done`.
+Pressing `enter` with `/alert` still in the line asks, then saves the task as
+soon as you pick. `/alert` is a built-in [script](SCRIPTING.md#built-in-scripts):
+to change the presets, put your own `alert.lua` in the scripts folder.
+
+You can also type it out: `alert:` then a length of time, such as
+`alert:3h5m`, `alert:20m`, `alert:+1h` or `alert:90` (minutes). `alert: 20m`
+with a space works too. Typing `alert:` lists common lengths, and the
+highlighted one says when it would go off (`alert at 18:05, in 3h 5m`); keep
+typing for any other length. When the task is saved, the length becomes the
+date and time, counted from then.
+
 ## Alarms
 
 An `alarm:` tag rings like an alarm clock at a date and time, for when a
@@ -610,6 +638,7 @@ apps keep and ignore:
 | `rec:1w`, `rec:+1m` | repeat on completion |
 | `at:1430`, `at:3pm` | time of day: agenda and alerts |
 | `alarm:2026-12-01T0730` | alarm date and time |
+| `alert:2026-12-01T0730` | a one-time alert at that date and time (`/alert` sets it; type `alert:3h5m` for that long from now) |
 | `status:doing`, `progress:40` | in progress |
 | `pri:A` | the priority of a completed task, so reopening restores it |
 

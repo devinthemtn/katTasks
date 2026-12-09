@@ -16,7 +16,7 @@ const maxScriptSuggestions = 5
 // loadScripts rescans the scripts folder, so new files show up without a
 // restart.
 func (m *Model) loadScripts() {
-	m.scripts = script.List(script.Dir(m.cfg.Dir()))
+	m.scripts = script.ListAll(script.Dir(m.cfg.Dir()))
 }
 
 func (m *Model) findScript(name string) (script.Script, bool) {
@@ -32,6 +32,9 @@ func (m *Model) findScript(name string) (script.Script, bool) {
 func (m *Model) scriptPaletteItems() []paletteItem {
 	var items []paletteItem
 	for _, s := range m.scripts {
+		if s.Builtin() {
+			continue // a built-in, like /alert, asks with kat.choose: inline only
+		}
 		desc := s.Desc
 		if desc == "" {
 			desc = "lua script"

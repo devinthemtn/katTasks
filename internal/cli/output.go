@@ -28,6 +28,7 @@ type Task struct {
 	Due       string            `json:"due,omitempty"`
 	At        string            `json:"at,omitempty"`       // time of day, "14:30"
 	Alarm     string            `json:"alarm,omitempty"`    // RFC 3339
+	Alert     string            `json:"alert,omitempty"`    // an alert: tag, RFC 3339
 	Status    string            `json:"status,omitempty"`   // "doing", …
 	Progress  *int              `json:"progress,omitempty"` // percent
 }
@@ -61,6 +62,9 @@ func toJSON(n int, t *todo.Task) Task {
 	}
 	if a, ok := t.Alarm(); ok {
 		j.Alarm = a.Format(time.RFC3339)
+	}
+	if a, ok := t.AlertTime(); ok {
+		j.Alert = a.Format(time.RFC3339)
 	}
 	j.Status, _ = t.Status()
 	if p, ok := t.Progress(); ok {

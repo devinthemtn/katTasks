@@ -20,7 +20,11 @@ func cmdAdd(c *ctx, args []string) error {
 	if err := c.save(); err != nil {
 		return err
 	}
-	return c.changed(fmt.Sprintf("%d added.", len(c.tasks)), []numbered{{len(c.tasks), t}}, nil)
+	msg := fmt.Sprintf("%d added.", len(c.tasks))
+	if _, ok := t.AlertTime(); ok && !c.Cfg.Alerts.Enabled {
+		msg += " Alerts are off in the settings ([alerts] enabled), so its alert: won't go off."
+	}
+	return c.changed(msg, []numbered{{len(c.tasks), t}}, nil)
 }
 
 func textArg(c *ctx, args []string) (*todo.Task, int, string, error) {

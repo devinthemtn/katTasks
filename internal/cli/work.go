@@ -117,10 +117,7 @@ func cmdProgress(c *ctx, args []string) error {
 // relative reads "+5m", "+1h30m", "+90s" or "in 5m" from the start of
 // args: how long from now, and how many arguments it took.
 func relative(args []string) (time.Duration, int, bool) {
-	parse := func(s string) (time.Duration, bool) {
-		d, err := time.ParseDuration(strings.TrimPrefix(s, "+"))
-		return d, err == nil && d > 0
-	}
+	parse := todo.ParseIn
 	switch {
 	case len(args) >= 1 && strings.HasPrefix(args[0], "+"):
 		if d, ok := parse(args[0]); ok {
@@ -317,7 +314,7 @@ func (c *ctx) alarmTime(args []string) (time.Time, bool) {
 type Coming struct {
 	Kind  string `json:"kind"`  // "alert" or "alarm"
 	At    string `json:"at"`    // the task's time, RFC 3339
-	Fires string `json:"fires"` // when it goes off: At minus alerts.lead for alerts
+	Fires string `json:"fires"` // when it goes off: At minus alerts.lead for at: alerts
 	Task  Task   `json:"task"`
 }
 
@@ -340,16 +337,12 @@ func cmdAlerts(c *ctx, args []string) error {
 	var as []alert.Alert
 	if c.Cfg.Alerts.Enabled {
 		as = append(as, alert.Between(c.tasks, now, to, lead)...)
+		as = append(as, alert.TimedBetween(c.tasks, now, to)...)
 	}
 	if c.Cfg.Alarms.Enabled {
 		as = append(as, alert.AlarmsBetween(c.tasks, now, to)...)
 	}
-	fires := func(a alert.Alert) time.Time {
-		if a.Alarm {
-			return a.At
-		}
-		return a.At.Add(-lead)
-	}
+	fires := func(a alert.Alert) time.Time { return a.Fires(lead) }
 	sort.SliceStable(as, func(i, j int) bool { return fires(as[i]).Before(fires(as[j])) })
 
 	if c.JSON {

@@ -116,12 +116,15 @@ var (
 		"rec:       1d 2w 1m 1y 5b (b = business days); rec:+1w = from due date",
 		"at:        930 1400 3pm; on the due: day, or every day without one",
 		"alarm:     opens a picker: a date and time that rings like an alarm clock",
+		"/alert     quick timers: type minutes, or 5/15/30 min, 1 hour, pomodoro, breaks",
 		"/name      run a Lua script from scripts/ (tab, or when saving)",
 	}
 	tagsHelp = []string{
 		"status:doing progress:40   in progress; i, > and < set them",
 		"at:1430                    a time: the agenda, and an alert ([alerts])",
 		"alarm:2026-12-01T0730      rings like an alarm clock ([alarms])",
+		"alert:2026-12-01T0730      one alert at that time, short sound ([alerts])",
+		"alert:3h5m  alert:20       the same, that long from now (set when saved)",
 		"search     words +proj @ctx due:+1w due:overdue pri:A-C -term",
 		"           status:doing status:any progress:>50 progress:none",
 		"commands   katTasks alarm +5m Tea · katTasks alert 3 in 20m",

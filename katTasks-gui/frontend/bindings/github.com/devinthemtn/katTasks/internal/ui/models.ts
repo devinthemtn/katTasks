@@ -185,6 +185,13 @@ export interface Choice {
      * the highlighted option
      */
     "idx": number;
+
+    /**
+     * TypedHint is set when digits are typed instead of picking a row
+     * ("minutes"); Typed is what's been typed.
+     */
+    "typedHint"?: string;
+    "typed"?: string;
 }
 
 /**

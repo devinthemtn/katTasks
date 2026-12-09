@@ -457,9 +457,15 @@ func WorkLabels(t *todo.Task) (status string, doing bool, progress string) {
 
 // AlarmLabel is the badge for an open task's alarm: tag, e.g. "⏰ 7:30"
 // today, "⏰ tomorrow 7:30", "⏰ Fri 7:30" this week, "⏰ Dec 1 7:30"; past
-// is true once it has rung. Empty without one, or when the task is done.
+// is true once it has rung. Without an alarm: an alert: tag shows the same
+// way with 🔔. Empty without either, or when the task is done.
 func AlarmLabel(t *todo.Task, now time.Time) (label string, past bool) {
+	icon := "⏰ "
 	a, ok := t.Alarm()
+	if !ok {
+		icon = "🔔 "
+		a, ok = t.AlertTime()
+	}
 	if !ok || t.Done {
 		return "", false
 	}
@@ -478,7 +484,7 @@ func AlarmLabel(t *todo.Task, now time.Time) (label string, past bool) {
 	default:
 		label = a.Format("2006-01-02 ") + clock
 	}
-	return "⏰ " + label, a.Before(now)
+	return icon + label, a.Before(now)
 }
 
 // Braced reports which words are part of a {{ … }} span, which may cover

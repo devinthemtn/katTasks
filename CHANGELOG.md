@@ -1,5 +1,29 @@
 # Changelog
 
+## Unreleased
+
+- New `/alert` while adding or editing a task, in katTasks and katTasks-gui:
+  a list of quick timers (5, 15, 30 min, 1 hour) and pomodoro timers (25 min
+  focus, 5 and 15 min breaks, 50/10). Picking one sets an `alert:` that far
+  from now. Type a number and press `enter` for that many minutes. It's a
+  built-in script; your own `scripts/alert.lua` replaces it.
+- New `alert:2026-12-09T1545` tag: a one-time alert at exactly that time,
+  sent like an `at:` alert (notification and the short `[alerts]` sound, no
+  `lead`) rather than ringing like an alarm. Shown as `🔔 15:45`, listed by
+  `katTasks alerts`, and in `-json` output as `alert`.
+- Typing `alert:` lists common lengths (5m … 2h) and says when the
+  highlighted one would go off. Any length works: `alert:3h5m`, `alert:+20m`,
+  `alert:90` (minutes), or `alert: 20m` with a space. It becomes the date and
+  time when the task is saved, from the CLI's `add` too.
+- `kat.choose` takes an optional `{typed = "…"}`: the user can type digits
+  instead of picking a row.
+- Saving a task in katTasks or katTasks-gui with a new `alert:` or `alarm:`
+  that won't go off says why in the footer: alerts or alarms are off in the
+  settings, `[alerts]` popup and sound are both off, or it's in the past.
+  `katTasks add` notes it too when alerts are off.
+- Scripts get `kat.now`, `kat.alarm_in("25m")` and `kat.alert_in("25m")`.
+- `katTasks alarm +5 …` reads a bare number as minutes.
+
 ## 2.1.1 (2026-12-05)
 
 - `kn:` and `note:` tags are drawn faded in the task list, so they don't

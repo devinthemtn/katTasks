@@ -65,7 +65,7 @@ func (m Model) updateInput(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	case "enter":
 		// Like tab while the list is showing; a /script word still runs
 		// and saves, below.
-		if typingTask && len(m.sugg) > 0 && !m.isScriptSuggestion() {
+		if _, w := m.wordAtCursor(); typingTask && len(m.sugg) > 0 && !m.isScriptSuggestion() && m.sugg[m.suggIdx] != w {
 			m.acceptSuggestion()
 			return m, nil
 		}
@@ -124,6 +124,55 @@ func (m Model) updateInput(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	return m, cmd
 }
 
+// savedStatus reports a task just added or saved, with a warning, shown as
+// an error so it isn't missed, when an alert: or alarm: it was given (new,
+// or changed from old) won't go off.
+func (m *Model) savedStatus(msg string, old, t *todo.Task) {
+	if w := m.timedWarning(old, t, time.Now()); w != "" {
+		m.setError("%s, but %s", msg, w)
+		return
+	}
+	m.setStatus("%s", msg)
+}
+
+// timedWarning says why t's alert: or alarm: won't go off, if it's new (or
+// changed from old's) and it won't: turned off in the settings, or in the
+// past. "" when there's nothing to warn about.
+func (m *Model) timedWarning(old, t *todo.Task, now time.Time) string {
+	changed := func(get func(*todo.Task) (time.Time, bool)) (time.Time, bool) {
+		at, ok := get(t)
+		if !ok || t.Done {
+			return at, false
+		}
+		if old != nil {
+			if was, had := get(old); had && was.Equal(at) {
+				return at, false
+			}
+		}
+		return at, true
+	}
+	if at, ok := changed((*todo.Task).AlertTime); ok {
+		a := m.cfg.Alerts
+		switch {
+		case !a.Enabled:
+			return "alerts are off in the settings ([alerts] enabled), so its alert: won't go off"
+		case !a.Popup && !a.Sound:
+			return "[alerts] popup and sound are both off, so its alert: won't show"
+		case at.Before(now.Add(-time.Minute)):
+			return "its alert: is in the past, so it won't go off"
+		}
+	}
+	if at, ok := changed((*todo.Task).Alarm); ok {
+		switch {
+		case !m.cfg.Alarms.Enabled:
+			return "alarms are off in the settings ([alarms] enabled), so its alarm: won't ring"
+		case at.Before(now.Add(-time.Minute)):
+			return "its alarm: is in the past, so it won't ring"
+		}
+	}
+	return ""
+}
+
 // moveSugg moves the highlight d places through the suggestions, wrapping
 // around; false if there are none.
 func (m *Model) moveSugg(d int) bool {
@@ -154,7 +203,7 @@ func (m *Model) submitInput() {
 		}
 		t := todo.NewTask(val, time.Now(), m.cfg.Tasks.AddCreationDate)
 		if m.mutate(func() { m.tasks = append(m.tasks, t) }) {
-			m.setStatus("added")
+			m.savedStatus("added", nil, t)
 		}
 		m.refresh(t)
 	case modeEdit:
@@ -172,8 +221,9 @@ func (m *Model) submitInput() {
 		if nt.String() == t.String() {
 			return
 		}
+		old := t.Clone()
 		if m.mutate(func() { *t = *nt }) {
-			m.setStatus("saved")
+			m.savedStatus("saved", old, t)
 		}
 		m.refresh(t)
 	}
@@ -181,8 +231,64 @@ func (m *Model) submitInput() {
 
 var keywordWords = []string{
 	"due:", "due:today", "due:tomorrow", "due:mon", "due:tue", "due:wed", "due:thu", "due:fri", "due:sat", "due:sun", "due:+1w", "due:+1m",
-	"alarm:",
+	"alarm:", "alert:",
 	"rec:1d", "rec:1b", "rec:1w", "rec:2w", "rec:1m", "rec:1y", "rec:+1w", "rec:+1m", "rec:+1y",
+}
+
+// alertLengths are the alert: lengths suggested after "alert:": eight, as
+// many as the list shows. Any other length can be typed.
+var alertLengths = []string{"5m", "10m", "15m", "20m", "30m", "45m", "1h", "2h"}
+
+// alertSuggestions are alert: words for word (lowercase, starting
+// "alert:"): what's been typed first, when it reads as a length of time
+// (alert:3h5m), then the common lengths that start with it.
+func alertSuggestions(word string) []string {
+	v := strings.TrimPrefix(word, "alert:")
+	var out []string
+	if _, ok := todo.ParseIn(v); ok {
+		out = append(out, word)
+	}
+	bare := strings.TrimPrefix(v, "+") // alert:+5m doesn't list alert:5m too
+	for _, l := range alertLengths {
+		if l != bare && strings.HasPrefix(l, bare) {
+			out = append(out, "alert:"+l)
+		}
+	}
+	return out
+}
+
+// isAlertWord reports whether w is an alert: word.
+func isAlertWord(w string) bool { return strings.HasPrefix(strings.ToLower(w), "alert:") }
+
+// alertDesc explains an alert: suggestion, always a length of time: when
+// it goes off. Past today it gives the day too.
+func alertDesc(s string, now time.Time) string {
+	d, ok := todo.ParseIn(s[len("alert:"):])
+	if !ok {
+		return ""
+	}
+	at := now.Add(d).Round(time.Minute)
+	when := todo.ClockOf(at)
+	if todo.Midnight(at) != todo.Midnight(now) {
+		when = at.Format("Mon Jan 2 ") + when
+	}
+	return "alert at " + when + ", " + untilText(now.Add(d), now)
+}
+
+// suggDesc is the note shown after the suggestions for the highlighted
+// one: a /script's description, or when an alert: goes off.
+func (m *Model) suggDesc() string {
+	if m.suggIdx >= len(m.sugg) {
+		return ""
+	}
+	s := m.sugg[m.suggIdx]
+	switch {
+	case m.isScriptSuggestion():
+		return m.scriptDesc(s)
+	case isAlertWord(s):
+		return alertDesc(s, time.Now())
+	}
+	return ""
 }
 
 // atSuggestions are at: times for word (lowercase, starting "at:"), soonest
@@ -259,7 +365,7 @@ func wordKind(w string) string {
 		return "project"
 	case len(w) > 1 && w[0] == '@':
 		return "context"
-	case isDueWord(w), isAlarmWord(w), strings.HasPrefix(lw, "rec:"), strings.HasPrefix(lw, "at:"):
+	case isDueWord(w), isAlarmWord(w), isAlertWord(w), strings.HasPrefix(lw, "rec:"), strings.HasPrefix(lw, "at:"):
 		return "tag"
 	}
 	return ""
@@ -319,6 +425,8 @@ func (m *Model) changeWord() bool {
 				pool = append(pool, k)
 			}
 		}
+	case isAlertWord(w):
+		pool = alertSuggestions("alert:")
 	case strings.HasPrefix(lw, "rec:"):
 		for _, k := range keywordWords {
 			if strings.HasPrefix(k, "rec:") {
@@ -355,11 +463,7 @@ func (m *Model) updateSuggestions() {
 	switch {
 	case w[0] == '/' && (m.mode == modeAdd || m.mode == modeEdit):
 		m.sugg = m.scriptSuggestions(w)
-		for i, s := range m.sugg {
-			if s == prev {
-				m.suggIdx = i
-			}
-		}
+		m.keepSugg(prev)
 		return
 	case w[0] == '+' || w[0] == '@':
 		pool = m.known
@@ -370,9 +474,18 @@ func (m *Model) updateSuggestions() {
 		pool = atSuggestions(lw, time.Now())
 		lw = strings.ReplaceAll(lw, ":", "")
 		lw = "at:" + lw[len("at"):] // "at:14:3" matches at:1430
+	case isAlertWord(w):
+		if m.mode == modeFilter {
+			return
+		}
+		m.sugg = alertSuggestions(lw)
+		m.sugg = m.sugg[:min(len(m.sugg), 8)]
+		m.keepSugg(prev)
+		return
 	case len(lw) >= 3 && (strings.HasPrefix("due:", lw) || strings.HasPrefix(lw, "due:") ||
 		strings.HasPrefix("rec:", lw) || strings.HasPrefix(lw, "rec:") ||
-		strings.HasPrefix("alarm:", lw) && !strings.HasPrefix(lw, "alarm:")):
+		strings.HasPrefix("alarm:", lw) && !strings.HasPrefix(lw, "alarm:") ||
+		strings.HasPrefix("alert:", lw) && !strings.HasPrefix(lw, "alert:")):
 		if m.mode == modeFilter {
 			return
 		}
@@ -388,6 +501,11 @@ func (m *Model) updateSuggestions() {
 			}
 		}
 	}
+	m.keepSugg(prev)
+}
+
+// keepSugg keeps prev highlighted if the new suggestions still have it.
+func (m *Model) keepSugg(prev string) {
 	for i, s := range m.sugg {
 		if s == prev {
 			m.suggIdx = i
@@ -419,6 +537,12 @@ func (m *Model) acceptSuggestion() {
 	}
 	rest := val[end:]
 	ins := []rune(s)
+	if s == "alert:" { // stay on the word, for its list of lengths
+		m.input.SetValue(string(val[:start]) + s + string(rest))
+		m.input.SetCursor(start + len(ins))
+		m.updateSuggestions()
+		return
+	}
 	if len(rest) == 0 || rest[0] != ' ' {
 		ins = append(ins, ' ')
 	}

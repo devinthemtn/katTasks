@@ -216,3 +216,40 @@ func TestBetween(t *testing.T) {
 		t.Errorf("pending at 23:56: %+v", p)
 	}
 }
+
+// An alert: tag goes off once at its own time, with the [alerts] settings
+// (no ring, not urgent) and no lead, even with alarms off.
+func TestCheckSendsTimedAlerts(t *testing.T) {
+	dir := t.TempDir()
+	todoPath := filepath.Join(dir, "todo.txt")
+	cfgPath := filepath.Join(dir, "config.toml")
+	os.WriteFile(todoPath, []byte("Tea alert:2026-11-19T07:30\nx 2026-11-18 Done alert:2026-11-19T07:30\nLater alert:2026-11-19T07:40\n"), 0o644)
+	os.WriteFile(cfgPath, []byte("[files]\ntodo = "+config.String(todoPath)+"\n[alerts]\nlead = \"30m\"\n[alarms]\nenabled = false\n"), 0o644)
+	var got []Alert
+	var sets []Settings
+	now := at(7, 29)
+	o := Options{
+		Source: FileSource(cfgPath, ""),
+		Send:   func(a Alert, s Settings) error { got, sets = append(got, a), append(sets, s); return nil },
+		Dir:    filepath.Join(dir, "markers"),
+		Now:    func() time.Time { return now },
+	}
+	if o.Check(); len(got) != 0 {
+		t.Fatalf("early (the lead doesn't apply): %+v", got)
+	}
+	now = at(7, 31)
+	o.Check()
+	o.Check()
+	if len(got) != 1 || !got[0].Timed || got[0].Alarm || got[0].Text != "Tea" {
+		t.Fatalf("alerts %+v", got)
+	}
+	if s := sets[0]; s.Ring != 0 || s.Urgent || !s.Sound {
+		t.Errorf("should use the [alerts] settings: %+v", s)
+	}
+	if title, _ := got[0].Message(); title != "katTasks" {
+		t.Errorf("title %q", title)
+	}
+	if f := got[0].Fires(30 * time.Minute); !f.Equal(at(7, 30)) {
+		t.Errorf("fires %v", f)
+	}
+}

@@ -163,6 +163,8 @@ func TestAlarmLabel(t *testing.T) { // now is Wednesday 2026-11-18 10:00
 		{"wake alarm:2026-12-01T0730", "⏰ Dec 1 7:30", false},
 		{"wake alarm:2027-01-02T0730", "⏰ 2027-01-02 7:30", false},
 		{"no alarm", "", false},
+		{"tea alert:2026-11-18T1020", "🔔 10:20", false},
+		{"both alert:2026-11-18T1020 alarm:2026-11-18T2200", "⏰ 22:00", false},
 		{"x 2026-11-17 wake alarm:2026-11-19T0730", "", false},
 	} {
 		if l, p := AlarmLabel(todo.Parse(c.line), now); l != c.label || p != c.past {

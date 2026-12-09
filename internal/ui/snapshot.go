@@ -146,6 +146,10 @@ type Choice struct {
 	Prompt  string   `json:"prompt"`
 	Options []string `json:"options"`
 	Idx     int      `json:"idx"` // the highlighted option
+	// TypedHint is set when digits are typed instead of picking a row
+	// ("minutes"); Typed is what's been typed.
+	TypedHint string `json:"typedHint,omitempty"`
+	Typed     string `json:"typed,omitempty"`
 }
 
 // HelpCol is a column of the help screen.
@@ -376,7 +380,7 @@ func dueKey(k listview.DueKind) string {
 func (m Model) inputState() *Input {
 	in := &Input{Value: m.input.Value(), Pos: m.input.Position(), SuggIdx: m.suggIdx, Alarm: m.alarmPickerState()}
 	if c := m.choice; c != nil {
-		in.Choice = &Choice{Prompt: c.prompt, Options: c.options, Idx: c.idx}
+		in.Choice = &Choice{Prompt: c.prompt, Options: c.options, Idx: c.idx, TypedHint: c.typedHint, Typed: c.typed}
 	}
 	switch m.mode {
 	case modeAdd, modeEdit:
@@ -396,8 +400,8 @@ func (m Model) inputState() *Input {
 		return in
 	}
 	in.Sugg = m.sugg
-	if m.isScriptSuggestion() && m.suggIdx < len(m.sugg) {
-		in.SuggDesc = m.scriptDesc(m.sugg[m.suggIdx])
+	if d := m.suggDesc(); d != "" {
+		in.SuggDesc = d
 	}
 	return in
 }

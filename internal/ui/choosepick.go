@@ -20,22 +20,42 @@ type scriptChoice struct {
 	prompt     string
 	options    []string
 	idx        int
-	submit     bool // opened by enter: save the task once it's answered
+	submit     bool   // opened by enter: save the task once it's answered
+	typedHint  string // set when digits are typed: what they mean ("minutes")
+	typed      string // the digits typed so far
 }
 
 func (m *Model) openChoice(s script.Script, start, end int, answers []string, c *script.Choice) {
 	m.choice = &scriptChoice{
 		s: s, start: start, end: end, answers: answers,
-		prompt: c.Prompt, options: c.Options,
+		prompt: c.Prompt, options: c.Options, typedHint: c.Typed,
 	}
 	m.sugg = nil
 }
 
 // choiceKey handles a key while the choice list is open. Besides ↑↓ and
 // enter, a digit picks that row and a letter picks the only option that
-// starts with it, so "/pri" then "b" sets (B).
+// starts with it, so "/pri" then "b" sets (B). In a list that takes typing
+// (kat.choose's typed), digits are typed instead, and enter answers with
+// them.
 func (m *Model) choiceKey(k string) {
 	c := m.choice
+	if c.typedHint != "" {
+		switch {
+		case len(k) == 1 && k[0] >= '0' && k[0] <= '9' && len(c.typed) < 6:
+			c.typed += k
+			return
+		case k == "backspace" && c.typed != "":
+			c.typed = c.typed[:len(c.typed)-1]
+			return
+		case k == "esc" && c.typed != "": // a second esc cancels
+			c.typed = ""
+			return
+		case (k == "enter" || k == "tab") && c.typed != "":
+			m.answerChoice(c.typed)
+			return
+		}
+	}
 	switch k {
 	case "esc":
 		m.answerChoice("")
@@ -97,6 +117,9 @@ func (m Model) viewChoice(w int) []string {
 	lines := []string{m.st.prompt.Render(ansi.Truncate(c.prompt, w, "…")), ""}
 	for i, o := range c.options {
 		row := " " + strconv.Itoa(i+1) + "  " + o + " "
+		if c.typedHint != "" { // digits type, so don't number the rows
+			row = " " + o + " "
+		}
 		if i == c.idx {
 			lines = append(lines, m.st.suggestOn.Render(ansi.Truncate(row, w, "…")))
 		} else {
@@ -104,6 +127,13 @@ func (m Model) viewChoice(w int) []string {
 		}
 	}
 	key := func(k string) string { return m.st.helpKey.Render(k) }
+	if c.typedHint != "" {
+		typed := m.st.faint.Render("or type " + c.typedHint)
+		if c.typed != "" {
+			typed = m.st.suggestOn.Render(" "+c.typed+" ") + m.st.faint.Render(" "+c.typedHint+" · enter sets it")
+		}
+		lines = append(lines, "", ansi.Truncate(typed, w, "…"))
+	}
 	lines = append(lines, "", ansi.Truncate(key("↑↓")+m.st.faint.Render(" choose · ")+
 		key("enter")+m.st.faint.Render(" pick · ")+key("esc")+m.st.faint.Render(" cancel"), w, "…"))
 	return lines

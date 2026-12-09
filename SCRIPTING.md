@@ -43,6 +43,15 @@ in the `/` suggestions and in the `:` palette:
 katTasks reads the folder again each time you open `:` or start typing a task,
 so you don't have to restart it after adding or changing a script.
 
+### Built-in scripts
+
+katTasks ships with one script, `/alert`, which sets an alert 5, 15 or 30
+minutes or an hour from now, or any number of minutes you type, or for a
+pomodoro (25 min), a break (5 or 15 min) or a 50/10 focus block. A script of your own with the same name, such
+as `scripts/alert.lua`, is used instead. To change the presets, start from
+[its source](internal/script/builtin/alert.lua). Built-ins are used inline
+as `/name` only, so they're not in the `:` palette.
+
 ## Running a script
 
 There are two ways to run a script, and they see slightly different things.
@@ -86,10 +95,13 @@ Every script gets a global table called `kat`.
 | `kat.task` | The task under the cursor or being edited, as a [task table](#tasks-as-lua-tables), or `nil`. |
 | `kat.tasks()` | Every task in todo.txt, as a list of task tables. |
 | `kat.today` | Today, as `YYYY-MM-DD`. |
+| `kat.now` | The time now, as `HH:MM`. |
+| `kat.alarm_in(d)` | An `alarm:` word for `d` from now: `"25m"`, `"1h30m"`, or a number of minutes. `nil` if it can't read `d`. |
+| `kat.alert_in(d)` | The same, as an `alert:` word: a one-time alert with the short alert sound instead of an alarm's ring. |
 | `kat.date(s)` | Turns `"fri"`, `"+3d"`, `"+2w"`, `"tomorrow"` or `"2026-12-01"` into `YYYY-MM-DD`, or `nil` if it can't. |
 | `kat.add(line)` | Adds a new task. Call it as often as you like. |
 | `kat.update(line)` | Replaces the task under the cursor. Only from `:`. |
-| `kat.choose(prompt, options)` | Shows a list and returns the option the user picked, or `nil` if they pressed `esc`. Only inline. See [below](#asking-the-user-katchoose). |
+| `kat.choose(prompt, options [, {typed = "minutes"}])` | Shows a list and returns the option the user picked, or `nil` if they pressed `esc`. With `typed`, the user can also type digits and press `enter`, and gets back what they typed (the digits no longer pick rows). Only inline. See [below](#asking-the-user-katchoose). |
 | `kat.replace(line)` | Replaces the whole line being typed. Only inline. See [below](#rewriting-the-whole-line-katreplace). |
 | `kat.status(msg)` | Shows a message in the footer. `print(...)` does the same. |
 

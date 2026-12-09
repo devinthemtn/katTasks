@@ -234,10 +234,15 @@ func Midnight(t time.Time) time.Time {
 
 // Normalize keeps a task typed or edited by the user valid todo.txt:
 // relative due dates (today, tomorrow, mon..sun, +Nd, +Nw, +Nm) become
-// absolute, and the times in at: and alarm: tags lose their colons
+// absolute, and the times in at:, alarm: and alert: tags lose their colons
 // (at:14:30 becomes at:1430), since the format doesn't allow a colon in a
 // tag's value. Tasks that aren't added or edited are never rewritten.
+//
+// An alert: given as a length of time (alert:3h5m, alert:+20m, alert:20 for
+// minutes, or "alert: 20m" with a space and a unit) becomes that time from
+// now.
 func (t *Task) Normalize(now time.Time) {
+	t.resolveAlertIn(now)
 	if v, ok := t.Tag("due"); ok {
 		if d, ok := ResolveDate(v, now); ok {
 			t.SetTag("due", d.Format(DateLayout))
@@ -248,11 +253,37 @@ func (t *Task) Normalize(now time.Time) {
 			t.SetTag("at", clockTag(v, min))
 		}
 	}
-	if v, ok := t.Tag("alarm"); ok && strings.Contains(v, ":") {
-		if a, ok := ParseAlarm(v); ok {
-			t.SetTag("alarm", FormatAlarm(a))
+	for _, key := range []string{"alarm", "alert"} {
+		if v, ok := t.Tag(key); ok && strings.Contains(v, ":") {
+			if a, ok := ParseAlarm(v); ok {
+				t.SetTag(key, FormatAlarm(a))
+			}
 		}
 	}
+}
+
+// resolveAlertIn turns a relative alert: into an absolute one; see
+// Normalize.
+func (t *Task) resolveAlertIn(now time.Time) {
+	if !strings.Contains(t.Text, "alert:") {
+		return
+	}
+	words := strings.Split(t.Text, " ")
+	for i := 0; i < len(words); i++ {
+		v, ok := strings.CutPrefix(words[i], "alert:")
+		if !ok {
+			continue
+		}
+		next := i + 1
+		if v == "" && next < len(words) && strings.ContainsAny(words[next], "hms") {
+			v, next = words[next], next+1 // "alert: 20m", but not "alert: 5 apples"
+		}
+		if d, ok := ParseIn(v); ok {
+			words[i] = "alert:" + FormatAlarm(now.Add(d).Round(time.Minute))
+			words = append(words[:i+1], words[next:]...)
+		}
+	}
+	t.Text = strings.Join(words, " ")
 }
 
 // ResolveDate turns a relative date word into a date. Absolute dates are

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.3.1 (2026-12-12)
+
+- Built with Go 1.26.12, which fixes four security issues in Go's `net/http`
+  that reached katTasks-gui (GO-2026-7037, GO-2026-7049, GO-2026-7051,
+  GO-2026-7052).
+
 ## 2.3.0 (2026-12-12)
 
 - An alarm's notification has a **Stop** button. Pressing it, or closing

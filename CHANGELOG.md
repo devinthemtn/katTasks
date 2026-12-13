@@ -9,6 +9,9 @@
   with a Stop button.
 - Fixed: under WSL, alerts and alarms sent to Windows lost their text,
   sound and ring time on the way to PowerShell, so nothing showed or rang.
+- Fixed: projects or contexts whose names differ only in case (`+Work`,
+  `+work`) could swap places in the sidebar as you moved through it. They
+  now keep a fixed order.
 
 ## 2.2.0 (2026-12-09)
 

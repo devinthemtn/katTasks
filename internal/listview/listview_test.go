@@ -1,6 +1,7 @@
 package listview
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -140,6 +141,26 @@ func TestIsTagSkipsTimes(t *testing.T) {
 	for w, want := range map[string]bool{"due:2026-11-18": true, "at:9:30": true, "14:30": false, "9:05pm": false, "http://x": false} {
 		if got := IsTag(w); got != want {
 			t.Errorf("IsTag(%q) = %v", w, got)
+		}
+	}
+}
+
+func TestSidebarOrderIsStableForCaseOnlyDifferences(t *testing.T) {
+	now := time.Date(2026, 11, 18, 9, 0, 0, 0, time.Local)
+	tasks := []*todo.Task{
+		todo.Parse("a +work"), todo.Parse("b +Work"), todo.Parse("c +WORK"), todo.Parse("d +home"),
+	}
+	want := []string{"+home", "+WORK", "+Work", "+work"}
+	for range 50 {
+		side, _ := Sidebar(tasks, nil, now)
+		var got []string
+		for _, e := range side {
+			if e.Kind == Project {
+				got = append(got, e.Value)
+			}
+		}
+		if strings.Join(got, ",") != strings.Join(want, ",") {
+			t.Fatalf("projects = %v, want %v", got, want)
 		}
 	}
 }

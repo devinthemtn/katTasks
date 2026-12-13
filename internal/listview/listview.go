@@ -173,7 +173,14 @@ func Sidebar(tasks []*todo.Task, filters map[string]string, now time.Time) (side
 		for n := range set {
 			names = append(names, n)
 		}
-		sort.Slice(names, func(i, j int) bool { return strings.ToLower(names[i]) < strings.ToLower(names[j]) })
+		sort.Slice(names, func(i, j int) bool {
+			// Break case-only ties (+Work, +work) so map order can't swap them
+			// between rebuilds.
+			if a, b := strings.ToLower(names[i]), strings.ToLower(names[j]); a != b {
+				return a < b
+			}
+			return names[i] < names[j]
+		})
 		side = append(side, Entry{Kind: Header, Value: title})
 		for _, n := range names {
 			side = append(side, Entry{Kind: kind, Value: n, Count: set[n]})

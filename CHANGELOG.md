@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.3.2 (2026-12-13)
+
+- If todo.txt can't be saved (a read-only folder, a full disk), the edit
+  no longer stays in the list as if it had been saved, and it isn't added
+  to the undo history.
+- `katTasks remind -install` on Linux works with a `-config` or `-file`
+  path that contains `%`.
+
 ## 2.3.1 (2026-12-12)
 
 - Built with Go 1.26.12, which fixes four security issues in Go's `net/http`

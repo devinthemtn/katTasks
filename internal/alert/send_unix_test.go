@@ -269,6 +269,8 @@ func TestDesktopQuote(t *testing.T) {
 		`say "hi"`:          `"say \\"hi\\""`,
 		"$HOME":             `"\\$HOME"`,
 		`back\slash`:        `"back\\\\slash"`,
+		"/tmp/100%full":     "/tmp/100%%full",
+		"/a b/50%f":         `"/a b/50%%f"`,
 	} {
 		if got := desktopQuote(in); got != want {
 			t.Errorf("desktopQuote(%q) = %q, want %q", in, got, want)

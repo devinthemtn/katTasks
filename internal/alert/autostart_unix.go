@@ -62,8 +62,11 @@ func Uninstall() (string, error) {
 	return "removed " + f, nil
 }
 
-// desktopQuote quotes an Exec= argument as the desktop entry spec asks.
+// desktopQuote quotes an Exec= argument as the desktop entry spec asks. A
+// literal % is written %%, quoted or not, or it would start a field code
+// such as %f.
 func desktopQuote(s string) string {
+	s = strings.ReplaceAll(s, "%", "%%")
 	if !strings.ContainsAny(s, " \t\"'\\$`") {
 		return s
 	}

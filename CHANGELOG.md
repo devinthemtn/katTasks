@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.3.0 (2026-12-12)
 
 - An alarm's notification has a **Stop** button. Pressing it, or closing
   the notification, stops the ringing instead of letting it ring for all of

@@ -21,18 +21,26 @@ func (m *Model) stale() bool {
 }
 
 // mutate applies fn to the task list and saves, refusing if the file has
-// changed on disk so external edits are never clobbered.
+// changed on disk so external edits are never clobbered. If the save
+// fails, the list goes back to how it was, so it never shows a change
+// that isn't in the file.
 func (m *Model) mutate(fn func()) bool {
 	if m.stale() {
 		m.setError("todo.txt changed on disk — press r to reload first")
 		return false
 	}
-	m.undo = append(m.undo, cloneAll(m.tasks))
+	before := cloneAll(m.tasks)
+	fn()
+	if !m.save() {
+		m.tasks = before
+		m.refresh(nil)
+		return false
+	}
+	m.undo = append(m.undo, before)
 	if len(m.undo) > maxUndo {
 		m.undo = m.undo[1:]
 	}
-	fn()
-	return m.save()
+	return true
 }
 
 func (m *Model) save() bool {

@@ -59,6 +59,41 @@ func TestArchiveFailureChangesNothing(t *testing.T) {
 	wantLines(t, m.cfg.Files.Done, "x 2026-01-02 done")
 }
 
+// If todo.txt can't be saved, an edit doesn't stay in the list (or in the
+// undo history) as if it had been, and once it can be saved, trying again
+// saves it.
+func TestSaveFailureKeepsListAsSaved(t *testing.T) {
+	m := fileModel(t, fileOpts{}, "one", "two")
+	restore := unwritable(t, m.cfg.Files.Todo)
+
+	m = send(t, onTask(t, m, "one"), "x")
+	if !m.statusErr || !strings.Contains(m.status, "save failed") {
+		t.Errorf("status %q (err %v), want save failed", m.status, m.statusErr)
+	}
+	wantLines(t, m.cfg.Files.Todo, "one", "two")
+	for _, task := range m.tasks {
+		if task.Done {
+			t.Errorf("%q shows as done, but that wasn't saved", task.Text)
+		}
+	}
+	if len(m.undo) != 0 {
+		t.Errorf("%d undo entries, want none for a change that wasn't saved", len(m.undo))
+	}
+
+	restore()
+	m = send(t, onTask(t, m, "one"), "x")
+	if m.statusErr {
+		t.Fatalf("status %q, want it saved", m.status)
+	}
+	b, err := os.ReadFile(m.cfg.Files.Todo)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if lines := strings.Split(strings.TrimSpace(string(b)), "\n"); len(lines) != 2 || !strings.HasPrefix(lines[0], "x ") {
+		t.Errorf("todo.txt is %q, want one done", lines)
+	}
+}
+
 // With auto_archive, a failed archive must not leave the task shown as
 // done when that was never saved.
 func TestAutoArchiveFailureKeepsTaskOpen(t *testing.T) {

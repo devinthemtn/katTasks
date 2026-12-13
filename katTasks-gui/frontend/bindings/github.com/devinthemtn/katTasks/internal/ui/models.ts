@@ -484,7 +484,8 @@ export interface TaskRow {
     "progress": string;
 
     /**
-     * Alarm is the alarm: badge, "⏰ tomorrow 7:30"; AlarmPast once it rang.
+     * Alarm is the alarm: or alert: badge, "⏰ tomorrow 7:30"; AlarmPast
+     * once it has gone off, when the row is outlined in the overdue color.
      */
     "alarm": string;
     "alarmPast": boolean;

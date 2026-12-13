@@ -2,7 +2,7 @@ module github.com/devinthemtn/katTasks/katTasks-gui
 
 go 1.26.8
 
-toolchain go1.26.11
+toolchain go1.26.12
 
 require (
 	github.com/devinthemtn/katTasks v0.0.0

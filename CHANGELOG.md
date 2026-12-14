@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.4.0 (2026-12-14)
 
 - New `[view]` settings `start` and `start_filter` choose what katTasks and
   katTasks-gui show when they open: a sidebar entry (`"notlinked"`,

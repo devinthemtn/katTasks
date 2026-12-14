@@ -69,7 +69,7 @@ func TestSidebarNotLinked(t *testing.T) {
 	if len(got) != 3 || got[0] != tasks[1] || got[2] != tasks[3] {
 		t.Errorf("visible = %v", got)
 	}
-	if q := CurrentQuery(side[i], "milk", nil); q != "-kn: milk" {
+	if q := CurrentQuery(side[i], "milk", nil); q != "linked:none milk" {
 		t.Errorf("CurrentQuery = %q", q)
 	}
 	// Nothing linked: it would repeat All tasks. Everything linked: empty.

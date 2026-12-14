@@ -187,6 +187,21 @@ func (t *Task) Tag(key string) (string, bool) {
 	return "", false
 }
 
+// NoteLink returns the katnotes link id of a task linked to a note: its
+// kn: tag, when that is 6 lowercase hex digits.
+func (t *Task) NoteLink() (string, bool) {
+	id, ok := t.Tag("kn")
+	if !ok || len(id) != 6 {
+		return "", false
+	}
+	for _, c := range id {
+		if (c < '0' || c > '9') && (c < 'a' || c > 'f') {
+			return "", false
+		}
+	}
+	return id, true
+}
+
 // SetTag sets key:value, replacing an existing tag or appending a new one.
 func (t *Task) SetTag(key, value string) {
 	words := strings.Fields(t.Text)

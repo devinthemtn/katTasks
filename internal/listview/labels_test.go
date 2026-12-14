@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/devinthemtn/katTasks/internal/query"
 	"github.com/devinthemtn/katTasks/internal/todo"
@@ -53,6 +54,8 @@ func TestCurrentQuery(t *testing.T) {
 		{Entry{Kind: Due}, "+Work", "-due:none +Work"},
 		{Entry{Kind: Due}, "", "-due:none"},
 		{Entry{Kind: Saved, Value: "urgent"}, "@home", "pri:A @home"},
+		{Entry{Kind: Linked}, "", "linked:any"},
+		{Entry{Kind: NotLinked}, "x", "linked:none x"},
 	} {
 		if got := CurrentQuery(c.e, c.filter, filters); got != c.want {
 			t.Errorf("CurrentQuery(%s %q, %q) = %q, want %q", c.e.Kind, c.e.Value, c.filter, got, c.want)
@@ -189,6 +192,35 @@ func TestBraced(t *testing.T) {
 		got := Braced(strings.Fields(c.text))
 		if fmt.Sprint(got) != fmt.Sprint(c.want) {
 			t.Errorf("Braced(%q) = %v, want %v", c.text, got, c.want)
+		}
+	}
+}
+
+func TestFindStart(t *testing.T) {
+	now := time.Date(2026, 11, 23, 9, 0, 0, 0, time.Local)
+	tasks := []*todo.Task{todo.Parse("a +Work @desk kn:abc123 due:2026-12-01"), todo.Parse("b")}
+	side, _ := Sidebar(tasks, map[string]string{"urgent": "pri:A"}, now)
+	for _, c := range []struct {
+		name string
+		kind Kind
+		val  string
+		ok   bool
+	}{
+		{"all", All, "", true},
+		{"", All, "", true},
+		{" Due ", Due, "", true},
+		{"linked", Linked, "", true},
+		{"notlinked", NotLinked, "", true},
+		{"noproject", NoProject, "", true},
+		{"+Work", Project, "+Work", true},
+		{"@desk", Context, "@desk", true},
+		{"urgent", Saved, "urgent", true},
+		{"+Home", All, "", false},
+		{"PROJECTS", All, "", false}, // a header isn't an entry
+	} {
+		i, ok := FindStart(side, c.name)
+		if ok != c.ok || side[i].Kind != c.kind || side[i].Value != c.val {
+			t.Errorf("FindStart(%q) = %+v %v", c.name, side[i], ok)
 		}
 	}
 }

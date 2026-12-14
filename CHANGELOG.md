@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- New `[view]` settings `start` and `start_filter` choose what katTasks and
+  katTasks-gui show when they open: a sidebar entry (`"notlinked"`,
+  `"+Work"`, `"@phone"`, a saved search, …) and a search to start with.
+- New search terms `linked:any` and `linked:none` match tasks linked or not
+  linked to a katnotes note. Saving a search from **Linked to notes** or
+  **Not linked to notes** now uses them instead of matching the text `kn:`.
+
 ## 2.3.2 (2026-12-13)
 
 - If todo.txt can't be saved (a read-only folder, a full disk), the edit

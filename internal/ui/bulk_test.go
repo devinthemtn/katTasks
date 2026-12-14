@@ -20,7 +20,9 @@ import (
 type fileOpts struct {
 	sort        string // default "file", so cursor positions follow the file
 	autoArchive bool
-	showDone    bool // done tasks are hidden by default
+	showDone    bool   // done tasks are hidden by default
+	start       string // view.start
+	startFilter string // view.start_filter
 }
 
 // fileModel writes lines to a fresh todo.txt and opens it.
@@ -38,6 +40,10 @@ func fileModel(t *testing.T, o fileOpts, lines ...string) Model {
 	if cfg.View.Sort == "" {
 		cfg.View.Sort = "file"
 	}
+	if o.start != "" {
+		cfg.View.Start = o.start
+	}
+	cfg.View.StartFilter = o.startFilter
 	content := ""
 	if len(lines) > 0 {
 		content = strings.Join(lines, "\n") + "\n"

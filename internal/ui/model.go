@@ -149,7 +149,23 @@ func New(cfg config.Config, opts Options) (Model, error) {
 	if err := m.load(); err != nil {
 		return m, err
 	}
+	m.applyStart()
 	return m, nil
+}
+
+// applyStart opens on view.start's sidebar entry and view.start_filter's
+// search. Only at startup: a Ctrl-r reload keeps what is shown.
+func (m *Model) applyStart() {
+	m.filter = m.cfg.View.StartFilter
+	i, ok := listview.FindStart(m.side, m.cfg.View.Start)
+	if !ok {
+		m.setError("view.start = %q: no such sidebar entry — showing all tasks", m.cfg.View.Start)
+	}
+	m.sideCursor = i
+	m.cursor, m.offset = 0, 0
+	m.refresh(nil)
+	m.cursor = 0
+	m.clampCursor()
 }
 
 // applyConfig installs settings, from startup or a Ctrl-r reload, and
@@ -328,6 +344,11 @@ func (m *Model) clampCursor() {
 	}
 	if m.sideCursor >= m.sideOffset+rows {
 		m.sideOffset = m.sideCursor - rows + 1
+	}
+	// No blank rows below the last entry: a sidebar that fits isn't
+	// scrolled, even if it was while the window size wasn't known yet.
+	if max := len(m.side) - rows; m.sideOffset > max {
+		m.sideOffset = max
 	}
 	if m.sideOffset < 0 {
 		m.sideOffset = 0

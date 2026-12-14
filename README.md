@@ -143,6 +143,8 @@ hide_completed = true        # H toggles
 sort = "priority"            # priority | due | created | file (s cycles)
 line_numbers = false         # L toggles; these are the numbers the commands use
 hide_keys = []               # key:value tags to hide from rows, e.g. ["uid"]
+start = "all"                # sidebar entry to open on: all | due | linked | notlinked | noproject | +project | @context | a saved search
+start_filter = ""            # search to open with, e.g. "project:any linked:none"; esc clears it
 
 [clipboard]
 command = ""                 # also pipe copies to this, e.g. "wl-copy" or "clip.exe"
@@ -328,6 +330,7 @@ top, then its timed tasks placed down the day by time.
 | `pri:A`, `pri:A-C`, `pri:none` | by priority |
 | `status:doing`, `status:any`, `status:none` | by `status:` tag |
 | `project:none`, `project:any` | tasks without / with a `+project` |
+| `linked:none`, `linked:any` | tasks not linked / linked to a katnotes note |
 | `progress:40`, `progress:>50`, `progress:<50`, `progress:25-75`, `progress:any`, `progress:none` | by `progress:` percent |
 | `-term` | negates any term, e.g. `-@waiting`, `-due:none` |
 
@@ -336,6 +339,11 @@ project or context) to `[filters]`. Saved searches appear in the sidebar under
 SAVED and in the palette. **No project**, the last entry under PROJECTS,
 lists the tasks without a `+project`; it shows once at least one task has a
 project and one doesn't.
+
+To open on a filtered list, set `start` and `start_filter` under `[view]`:
+`start = "+Work"` opens on that project, `start = "notlinked"` on the tasks
+not linked to notes, `start = "urgent"` on a saved search, and
+`start_filter = "project:any -@waiting"` starts with that search typed in.
 
 ## Alerts
 

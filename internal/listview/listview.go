@@ -214,6 +214,31 @@ func Find(side []Entry, kind Kind, value string) int {
 	return 0
 }
 
+// FindStart returns the index of the sidebar entry view.start names: "all",
+// "due", "linked", "notlinked" or "noproject" (any case), a +project, an
+// @context, or a saved search's name. ok is false, with 0 (All), if side
+// has no such entry.
+func FindStart(side []Entry, name string) (i int, ok bool) {
+	name = strings.TrimSpace(name)
+	for i, e := range side {
+		switch e.Kind {
+		case Header:
+		case Project, Context, Saved:
+			if e.Value == name {
+				return i, true
+			}
+		default:
+			if strings.EqualFold(e.Kind.String(), name) {
+				return i, true
+			}
+		}
+	}
+	if strings.EqualFold(name, "all") || name == "" {
+		return 0, true
+	}
+	return 0, false
+}
+
 // Visible returns the tasks shown for a sidebar entry and search, sorted.
 func Visible(tasks []*todo.Task, e Entry, q query.Query, hideDone bool, mode string, now time.Time) []*todo.Task {
 	var out []*todo.Task
@@ -237,9 +262,9 @@ func CurrentQuery(e Entry, filter string, filters map[string]string) string {
 	case Due:
 		q = strings.TrimSpace("-due:none " + q)
 	case Linked:
-		q = strings.TrimSpace("kn: " + q)
+		q = strings.TrimSpace("linked:any " + q)
 	case NotLinked:
-		q = strings.TrimSpace("-kn: " + q)
+		q = strings.TrimSpace("linked:none " + q)
 	case NoProject:
 		q = strings.TrimSpace("project:none " + q)
 	case Saved:
@@ -392,24 +417,11 @@ func DueLabel(d, now time.Time) (string, DueKind) {
 // linked to by katnotes: it has a kn:<6 hex digits> tag. A task with kn:
 // but no note: still counts, with an empty note.
 func LinkedNote(t *todo.Task) (string, bool) {
-	id, ok := t.Tag("kn")
-	if !ok || !linkID(id) {
+	if _, ok := t.NoteLink(); !ok {
 		return "", false
 	}
 	note, _ := t.Tag("note")
 	return note, true
-}
-
-func linkID(s string) bool {
-	if len(s) != 6 {
-		return false
-	}
-	for _, c := range s {
-		if (c < '0' || c > '9') && (c < 'a' || c > 'f') {
-			return false
-		}
-	}
-	return true
 }
 
 // IsLinkTag reports whether a word is a kn: or note: tag, drawn in the

@@ -62,6 +62,8 @@ type Config struct {
 		Sort          string   `toml:"sort"`
 		LineNumbers   bool     `toml:"line_numbers"`
 		HideKeys      []string `toml:"hide_keys"`
+		Start         string   `toml:"start"`
+		StartFilter   string   `toml:"start_filter"`
 	} `toml:"view"`
 	Clipboard struct {
 		Command string `toml:"command"`
@@ -290,6 +292,11 @@ func (c *Config) normalize() []error {
 		bad("alarms.default_time", fmt.Sprintf("%q", c.Alarms.DefaultTime), `want a time such as "7:00" or "6:30am"`)
 		c.Alarms.DefaultTime, c.Alarms.DefaultMinutes = "7:00", 7*60
 	}
+	c.View.Start = strings.TrimSpace(c.View.Start)
+	if c.View.Start == "" {
+		c.View.Start = "all"
+	}
+	c.View.StartFilter = strings.TrimSpace(c.View.StartFilter)
 	for i, k := range c.View.HideKeys {
 		c.View.HideKeys[i] = strings.ToLower(strings.TrimSpace(k))
 	}

@@ -118,3 +118,70 @@ func TestJumpToSaved(t *testing.T) {
 		t.Errorf("shows %q", got)
 	}
 }
+
+// view.start and view.start_filter decide what the list opens on.
+func TestStartView(t *testing.T) {
+	lines := []string{"report +Work", "groceries +Home kn:abc123", "plan +Work @desk", "call mom"}
+	for _, c := range []struct {
+		o    fileOpts
+		want string
+	}{
+		{fileOpts{}, "report +Work|groceries +Home kn:abc123|plan +Work @desk|call mom"},
+		{fileOpts{start: "notlinked"}, "report +Work|plan +Work @desk|call mom"},
+		{fileOpts{start: "Linked"}, "groceries +Home kn:abc123"},
+		{fileOpts{start: "+Work"}, "report +Work|plan +Work @desk"},
+		{fileOpts{start: "@desk"}, "plan +Work @desk"},
+		{fileOpts{start: "noproject"}, "call mom"},
+		{fileOpts{startFilter: "project:any linked:none"}, "report +Work|plan +Work @desk"},
+		{fileOpts{start: "+Work", startFilter: "-@desk"}, "report +Work"},
+	} {
+		m := fileModel(t, c.o, lines...)
+		if got := strings.Join(shownTexts(m), "|"); got != c.want {
+			t.Errorf("%+v: shows %q, want %q", c.o, got, c.want)
+		}
+		if m.statusErr {
+			t.Errorf("%+v: error %q", c.o, m.status)
+		}
+		// The sidebar fits, so it isn't scrolled to the start entry.
+		if m.sideOffset != 0 {
+			t.Errorf("%+v: sidebar scrolled by %d", c.o, m.sideOffset)
+		}
+	}
+
+	// The start filter is an ordinary search: esc clears it.
+	m := fileModel(t, fileOpts{startFilter: "+Home"}, lines...)
+	if m.filter != "+Home" || len(m.visible) != 1 {
+		t.Fatalf("filter %q, visible %d", m.filter, len(m.visible))
+	}
+	m = send(t, m, "esc")
+	if m.filter != "" || len(m.visible) != 4 {
+		t.Errorf("after esc: filter %q, visible %d", m.filter, len(m.visible))
+	}
+
+	// An unknown entry opens on All tasks and says so.
+	m = fileModel(t, fileOpts{start: "+Nope"}, lines...)
+	if m.currentEntry().Kind != entryAll || !m.statusErr || !strings.Contains(m.status, "+Nope") {
+		t.Errorf("unknown start: entry %v, status %q", m.currentEntry().Kind, m.status)
+	}
+}
+
+// view.start can name a saved search.
+func TestStartSaved(t *testing.T) {
+	dir := t.TempDir()
+	cfg := config.Defaults()
+	cfg.Path = dir + "/config.toml"
+	cfg.Files.Todo = dir + "/todo.txt"
+	cfg.View.Sort = "file"
+	cfg.Filters = map[string]string{"urgent": "pri:A"}
+	cfg.View.Start = "urgent"
+	if err := os.WriteFile(cfg.Files.Todo, []byte("(A) fix roof\n(B) paint\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	m, err := New(cfg, Options{ConfigPath: cfg.Path})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if e := m.currentEntry(); e.Kind != entrySaved || e.Value != "urgent" || len(m.visible) != 1 {
+		t.Errorf("entry %+v, visible %d", e, len(m.visible))
+	}
+}

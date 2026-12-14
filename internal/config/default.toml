@@ -37,6 +37,14 @@ line_numbers = false
 # key:value tags to hide from the task list, e.g. ["uid", "sync"]. They stay
 # in the file and can still be searched.
 hide_keys = []
+# What the list shows when katTasks opens. start is the sidebar entry: "all",
+# "due" (has a due date), "linked" or "notlinked" (to katnotes notes),
+# "noproject", a "+project", an "@context", or the name of a saved search
+# under [filters]. Unknown names fall back to "all".
+start = "all"
+# A search to start with, as if typed after / (esc clears it), e.g. "+Work",
+# "project:any", "linked:none -@waiting". Empty starts with none.
+start_filter = ""
 
 [clipboard]
 # Command that also receives copied text on stdin, e.g. "wl-copy", "xclip
@@ -106,6 +114,7 @@ gui_command = "katnotes-gui"
 
 [filters]
 # Saved searches: name = "query". They show in the sidebar under SAVED.
-# Press fs to save the current search, ff to jump to them.
+# Press fs to save the current search, ff to jump to them. view.start can
+# name one to open on it.
 # work-week = "+Work due:+1w"
 # urgent = "pri:A-B -@waiting"

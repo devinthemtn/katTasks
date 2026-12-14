@@ -150,3 +150,24 @@ func TestProjectNone(t *testing.T) {
 		t.Error("project:none highlights text")
 	}
 }
+
+func TestLinked(t *testing.T) {
+	linked, bad, plain := todo.Parse("a kn:abc123 note:page/x"), todo.Parse("b kn:xyz"), todo.Parse("c")
+	for _, c := range []struct {
+		q                  string
+		linked, bad, plain bool
+	}{
+		{"linked:any", true, false, false},
+		{"LINKED:None", false, true, true},
+		{"-linked:any", false, true, true},
+		{"-linked:none", true, false, false},
+	} {
+		q := Parse(c.q)
+		if q.Match(linked, now) != c.linked || q.Match(bad, now) != c.bad || q.Match(plain, now) != c.plain {
+			t.Errorf("%q: got %v %v %v", c.q, q.Match(linked, now), q.Match(bad, now), q.Match(plain, now))
+		}
+	}
+	if Parse("linked:any").Highlights("linked:any") {
+		t.Error("linked:any highlights text")
+	}
+}

@@ -154,11 +154,11 @@ func TestDefaultHidesCompleted(t *testing.T) {
 }
 
 func TestParseGUI(t *testing.T) {
-	if d := Defaults(); d.GUI.FontFamily != "" || d.GUI.FontSize != DefaultFontSize {
+	if d := Defaults(); d.GUI.FontFamily != "" || d.GUI.FontSize != DefaultFontSize || !d.GUI.CheckUpdates {
 		t.Errorf("defaults: %+v", d.GUI)
 	}
-	c, errs := Parse("[gui]\nfont_family = \"  Fira Code, monospace \"\nfont_size = 18\n")
-	if len(errs) > 0 || c.GUI.FontFamily != "Fira Code, monospace" || c.GUI.FontSize != 18 {
+	c, errs := Parse("[gui]\nfont_family = \"  Fira Code, monospace \"\nfont_size = 18\ncheck_updates = false\n")
+	if len(errs) > 0 || c.GUI.FontFamily != "Fira Code, monospace" || c.GUI.FontSize != 18 || c.GUI.CheckUpdates {
 		t.Errorf("valid: %+v %v", c.GUI, errs)
 	}
 	c, errs = Parse("[gui]\nfont_family = \"x; color: red\"\nfont_size = 2\n")

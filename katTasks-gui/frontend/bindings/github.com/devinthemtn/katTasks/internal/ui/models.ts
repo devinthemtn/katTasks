@@ -445,6 +445,11 @@ export interface Snapshot {
      * pixels, from gui.font_size
      */
     "fontSize": number;
+
+    /**
+     * gui.check_updates
+     */
+    "checkUpdates": boolean;
 }
 
 /**

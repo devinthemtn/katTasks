@@ -71,6 +71,8 @@ type Config struct {
 	GUI struct {
 		FontFamily string `toml:"font_family"`
 		FontSize   int    `toml:"font_size"`
+		// CheckUpdates lets the window look for a new release once a day.
+		CheckUpdates bool `toml:"check_updates"`
 	} `toml:"gui"`
 	Alerts struct {
 		Enabled   bool   `toml:"enabled"`

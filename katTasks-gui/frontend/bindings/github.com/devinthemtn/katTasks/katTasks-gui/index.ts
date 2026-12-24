@@ -5,3 +5,7 @@ import * as TasksService from "./tasksservice.js";
 export {
     TasksService
 };
+
+export type {
+    UpdateInfo
+} from "./models.js";

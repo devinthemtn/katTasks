@@ -2,10 +2,11 @@
   // The katTasks window. It draws the Snapshot the task list sends and
   // hands it every key press and click; all the behavior lives in Go, in
   // the same model the terminal app runs.
-  import { onMount, tick } from 'svelte';
-  import { Clipboard, Events } from '@wailsio/runtime';
+  import { onMount, tick, untrack } from 'svelte';
+  import { Browser, Clipboard, Events } from '@wailsio/runtime';
   import * as api from '../bindings/github.com/devinthemtn/katTasks/katTasks-gui/tasksservice';
   import type { Snapshot, Seg, TaskRow, SideRow, InputWord } from '../bindings/github.com/devinthemtn/katTasks/internal/ui/models';
+  import type { UpdateInfo } from '../bindings/github.com/devinthemtn/katTasks/katTasks-gui/models';
   import { teaKey, isPaste, zoomStep } from './keys';
   import { pieces, isButton } from './footer';
   import Text from './Text.svelte';
@@ -43,6 +44,63 @@
 
   const key = (k: string) => send(() => api.Key(k));
   const run = (action: string) => send(() => api.Run(action));
+
+  // ---- updates ------------------------------------------------------------
+
+  let upd = $state<UpdateInfo | null>(null);
+  let updState = $state<'idle' | 'checking' | 'installing' | 'done' | 'error'>('idle');
+  let updErr = $state('');
+
+  // The check the app makes by itself. Go asks GitHub only once a day, and a
+  // failure (offline, say) isn't worth a message.
+  async function autoCheck() {
+    if (!autoUpdates || updState !== 'idle') return;
+    try {
+      upd = await api.CheckUpdate(false);
+    } catch (e) {
+      console.warn(e);
+    }
+  }
+  // Derived, so the effect runs when the setting changes, not on every key.
+  const autoUpdates = $derived(!!s?.checkUpdates);
+  $effect(() => {
+    if (!autoUpdates) return;
+    untrack(autoCheck);
+    const timer = setInterval(autoCheck, 60 * 60 * 1000);
+    return () => clearInterval(timer);
+  });
+
+  // What the help screen's buttons do; these report failures.
+  async function checkNow() {
+    updState = 'checking';
+    try {
+      upd = await api.CheckUpdate(true);
+      updState = 'idle';
+    } catch (e) {
+      failed(e);
+    }
+  }
+  async function update() {
+    if (!upd?.newer || updState === 'installing' || updState === 'done') return;
+    if (!upd.canInstall) {
+      openRelease();
+      return;
+    }
+    updState = 'installing';
+    try {
+      await api.InstallUpdate();
+      updState = 'done';
+    } catch (e) {
+      failed(e);
+    }
+  }
+  function failed(e: unknown) {
+    updErr = e instanceof Error ? e.message : String(e);
+    updState = 'error';
+  }
+  function openRelease() {
+    if (upd?.releaseUrl) Browser.OpenURL(upd.releaseUrl).catch(failed);
+  }
 
   // ---- size ---------------------------------------------------------------
 
@@ -93,6 +151,10 @@
     const k = teaKey(e);
     if (k === null) return;
     e.preventDefault(); // tab, space, ctrl+r, / … belong to the task list
+    if (s?.help && k === 'u' && upd?.newer && updState === 'idle') {
+      update();
+      return;
+    }
     if (s?.help && scrollHelp(k)) return;
     key(k);
   }
@@ -289,6 +351,9 @@
     <div class="header line">
       <span class="title">katTasks</span>
       <span class="dim path"><span dir="ltr">{s.path}</span></span>
+      {#if upd?.newer}
+        <button class="update" onclick={() => { if (!s?.help) run('help'); }}>{upd.latest} available</button>
+      {/if}
       <span class="dim info">{s.info}</span>
     </div>
 
@@ -342,6 +407,7 @@
         {:else if s.help}
           <div class="pad scroll" bind:this={helpEl} onclick={() => key('esc')} role="button" tabindex="-1">
             <div class="line"><span class="dim bold">KEYS</span><span class="dim">&nbsp;&nbsp;&nbsp;katTasks {s.version}</span></div>
+            <div class="line btnline updline" aria-live="polite">{@render updateLine()}</div>
             <div class="line">&nbsp;</div>
             <div class="helpcols">
               {#each s.help as col}
@@ -404,6 +470,30 @@
         {/each}
       {/if}
     </div>
+
+    <!-- A click elsewhere in the help closes it, so these keep theirs. -->
+    {#snippet updateButton(label: string, act: () => void, k = '')}
+      <button class="btn" class:pos={k} onclick={(e) => { e.stopPropagation(); act(); }}><span>{label}</span>{#if k}<kbd>{k}</kbd>{/if}</button>
+    {/snippet}
+    {#snippet updateLine()}
+      {#if updState === 'checking'}
+        <span class="dim">Checking for updates…</span>
+      {:else if updState === 'installing'}
+        <span>Downloading {upd?.latest}…</span>
+      {:else if updState === 'done'}
+        <span>{navigator.userAgent.includes('Windows') ? 'Installer started: katTasks will close.' : `Updated to ${upd?.latest}: restarting…`}</span>
+      {:else if updState === 'error'}
+        <span class="c-error wrap">Update failed: {updErr}</span>{@render updateButton('Retry', checkNow)}
+      {:else if !upd}
+        {@render updateButton('Check for updates', checkNow)}
+      {:else if upd.newer}
+        <span><span class="bold">{upd.latest}</span> is available</span>{@render updateButton(upd.canInstall ? 'Update now' : 'Download', update, 'u')}
+      {:else if upd.dev}
+        <span class="dim">Development build; the newest release is {upd.latest}</span>{@render updateButton('Release page', openRelease)}
+      {:else}
+        <span class="dim">Up to date</span>{@render updateButton('Check again', checkNow)}
+      {/if}
+    {/snippet}
 
     {#snippet popupButtons()}
       <button class="btn pos on" onclick={() => key('enter')}><span>Save</span><kbd>enter</kbd></button>

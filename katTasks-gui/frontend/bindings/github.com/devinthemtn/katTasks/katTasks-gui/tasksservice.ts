@@ -15,6 +15,10 @@ import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wails
 // @ts-ignore: Unused imports
 import * as ui$0 from "../internal/ui/models.js";
 
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import * as $models from "./models.js";
+
 /**
  * AgendaWeek moves the agenda by n weeks.
  */
@@ -27,6 +31,14 @@ export function AgendaWeek(n: number): $CancellablePromise<ui$0.Snapshot> {
  */
 export function CalendarMonth(n: number): $CancellablePromise<ui$0.Snapshot> {
     return $Call.ByID(3947724657, n);
+}
+
+/**
+ * CheckUpdate looks for a newer release. It asks GitHub at most once a day,
+ * unless fresh is set.
+ */
+export function CheckUpdate(fresh: boolean): $CancellablePromise<$models.UpdateInfo> {
+    return $Call.ByID(3728310140, fresh);
 }
 
 /**
@@ -56,6 +68,16 @@ export function ClickTask(index: number, open: boolean, toggle: boolean): $Cance
  */
 export function ConfigPath(): $CancellablePromise<string> {
     return $Call.ByID(423306482);
+}
+
+/**
+ * InstallUpdate downloads the newest release, checks it against the
+ * release's checksums and installs it: on Linux it replaces the programs and
+ * restarts, on Windows it starts the installer. Either way the app then
+ * quits.
+ */
+export function InstallUpdate(): $CancellablePromise<void> {
+    return $Call.ByID(1569661395);
 }
 
 /**

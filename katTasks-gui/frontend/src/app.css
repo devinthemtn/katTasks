@@ -65,6 +65,9 @@ html, body, #app { margin: 0; height: 100%; overflow: hidden; }
 .header .path { flex: 1 1 auto; min-width: 4ch; overflow: hidden; text-overflow: ellipsis; direction: rtl; text-align: left; }
 .header .info { flex: none; padding-right: 1ch; }
 
+.header .update { flex: none; outline: none; color: var(--accent); font-weight: bold; }
+.header .update:hover { text-decoration: underline; }
+
 /* panes: rounded borders like lipgloss.RoundedBorder */
 .body { flex: 1 1 auto; display: flex; min-height: 0; }
 .pane {
@@ -112,6 +115,7 @@ html, body, #app { margin: 0; height: 100%; overflow: hidden; }
 .palrow .desc { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; padding-left: 2ch; }
 .palrow .keys { flex: none; padding-left: 1ch; }
 .palrow:hover:not(.sel), .themerow:hover, .helprow:hover { background: color-mix(in srgb, var(--cursor-bg) 45%, transparent); }
+.updline { flex: none; } /* a long error wraps rather than running under the keys */
 .helpcols { display: flex; flex-wrap: wrap; gap: 0 3ch; }
 .helprow { display: flex; gap: 2ch; }
 .helprow .keys { min-width: 12ch; }

@@ -65,7 +65,7 @@ func (m Model) updateInput(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	case "enter":
 		// Like tab while the list is showing; a /script word still runs
 		// and saves, below.
-		if _, w := m.wordAtCursor(); typingTask && len(m.sugg) > 0 && !m.isScriptSuggestion() && m.sugg[m.suggIdx] != w {
+		if _, w := m.wordAtCursor(); typingTask && len(m.sugg) > 0 && !m.isScriptSuggestion() && m.sugg[m.suggIdx] != w && (m.suggIdx > 0 || !plainWord(w)) {
 			m.acceptSuggestion()
 			return m, nil
 		}
@@ -233,6 +233,13 @@ var keywordWords = []string{
 	"due:", "due:today", "due:tomorrow", "due:mon", "due:tue", "due:wed", "due:thu", "due:fri", "due:sat", "due:sun", "due:+1w", "due:+1m",
 	"alarm:", "alert:",
 	"rep:1d", "rep:1b", "rep:1w", "rep:2w", "rep:1m", "rep:1y", "rep:+1w", "rep:+1m", "rep:+1y",
+}
+
+// plainWord reports whether w could be just a word that happens to start a
+// tag's name ("the sales rep", "rent is due"). Enter saves after one of those
+// unless another suggestion was chosen; tab still completes it.
+func plainWord(w string) bool {
+	return w != "" && !strings.ContainsAny(w[:1], "+@/") && !strings.Contains(w, ":")
 }
 
 // isRecurWord reports whether w is a rep: word, or a rec: one, the older name

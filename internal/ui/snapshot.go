@@ -60,6 +60,8 @@ type Snapshot struct {
 
 	Font     string `json:"font"`     // CSS font-family, from gui.font_family
 	FontSize int    `json:"fontSize"` // pixels, from gui.font_size
+
+	CheckUpdates bool `json:"checkUpdates"` // gui.check_updates
 }
 
 // Seg is a piece of styled text. Style is a theme color key, or one of
@@ -250,6 +252,7 @@ func (m Model) Snapshot() Snapshot {
 	}
 	s.Footer = m.footerSegs()
 	s.Font, s.FontSize = cssFontFamily(m.cfg.GUI.FontFamily), m.cfg.GUI.FontSize
+	s.CheckUpdates = m.cfg.GUI.CheckUpdates
 	if t, ok := theme.Find(m.themes, m.theme); ok {
 		s.Colors = cssColors(t)
 	}

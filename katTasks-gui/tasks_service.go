@@ -21,13 +21,15 @@ type TasksService struct {
 	h       *ui.Headless
 	err     string
 	cfgPath string
+	app     func() *application.App
+	upd     *updater
 }
 
 // NewTasksService loads the settings and the todo file. A failure is kept
 // and shown in the window rather than ending the app, as a desktop app has
 // nowhere else to report it.
 func NewTasksService(cfgPath, todoFile, version string, app func() *application.App) *TasksService {
-	s := &TasksService{cfgPath: cfgPath}
+	s := &TasksService{cfgPath: cfgPath, app: app, upd: newUpdater(version)}
 	cfg, created, errs := config.Load(cfgPath)
 	if todoFile != "" {
 		cfg.SetTodo(todoFile)

@@ -563,6 +563,37 @@ func TestWrapInput(t *testing.T) {
 	}
 }
 
+// Enter after a word that only looks like the start of a tag saves the task;
+// tab, or choosing another suggestion, still completes it.
+func TestEnterAfterPlainWord(t *testing.T) {
+	for _, line := range []string{"Call the sales rep", "Pay what is due", "Clean the rec"} {
+		m := scriptModel(t, nil)
+		m.startAdd()
+		m = press(typeText(m, line), tea.KeyEnter)
+		if m.mode != modeNormal || !strings.HasSuffix(m.tasks[len(m.tasks)-1].Text, line) {
+			t.Errorf("enter after %q: mode %v, input %q", line, m.mode, m.input.Value())
+		}
+	}
+	m := scriptModel(t, nil)
+	m.startAdd()
+	m = press(typeText(m, "Water rep"), tea.KeyTab)
+	if v := m.input.Value(); v != "Water rep:1d " {
+		t.Errorf("tab after rep: %q", v)
+	}
+	m = scriptModel(t, nil)
+	m.startAdd()
+	m = press(press(typeText(m, "Water rep"), tea.KeyDown), tea.KeyEnter)
+	if v := m.input.Value(); v != "Water rep:1b " {
+		t.Errorf("down, enter after rep: %q", v)
+	}
+	m = scriptModel(t, nil)
+	m.startAdd()
+	m = press(typeText(m, "Water rep:"), tea.KeyEnter)
+	if v := m.input.Value(); v != "Water rep:1d " {
+		t.Errorf("enter after rep:: %q", v)
+	}
+}
+
 // Typing rep: suggests intervals, and so does rec:, its older name.
 func TestRecurSuggestions(t *testing.T) {
 	for typed, want := range map[string]string{"rep": "rep:1d", "rep:+": "rep:+1w", "rec": "rec:1d", "rec:+": "rec:+1w"} {

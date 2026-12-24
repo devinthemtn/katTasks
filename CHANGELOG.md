@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- katTasks-gui says when there is a new release, and **Update now** on the
+  help screen installs it on Windows (x86-64) and Linux; elsewhere it opens
+  the release page. The new `[gui]` setting `check_updates = false` turns the
+  daily check off.
+- The Windows installer's last page offers to start katTasks.
+- `enter` after a task ending in a word like "rep" or "due" ("Call the sales
+  rep") saves it instead of completing the word to `rep:1d`; `tab` still
+  completes it.
+
 ## 2.5.0 (2026-12-23)
 
 - Repeating tasks are now written `rep:1w` instead of `rec:1w`, in the

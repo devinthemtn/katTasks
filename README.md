@@ -60,6 +60,14 @@ and it reads the same settings file and todo.txt. It also adds:
 - **Paste:** `ctrl+v` pastes into the task being typed.
 - **Clipboard:** `yy` and `yb` use the system clipboard, so `clipboard.command`
   isn't needed.
+- **Updates:** when there's a new release, the top of the window says so; click
+  it, or open the help (`?`), for **Update now** (or press `u` there). On
+  Windows (x86-64) that downloads and starts the installer; on Linux it
+  replaces `katTasks-gui`, and `katTasks` if it's in the same folder, and
+  restarts. Downloads are checked against the release's checksums. On macOS and
+  Windows ARM64 it opens the release page instead. The app asks GitHub once a
+  day; `check_updates = false` under `[gui]` stops that, and the help then has
+  a **Check for updates** button.
 
 `ctrl+c` doesn't quit, as it would in a terminal; use `q` or close the window.
 It takes `-file`, `-config` and `-version` (or `-v`) like `katTasks`.
@@ -152,6 +160,7 @@ command = ""                 # also pipe copies to this, e.g. "wl-copy" or "clip
 [gui]                        # katTasks-gui only
 font_family = ""             # e.g. "Fira Code" or "Iosevka, Menlo"; empty = a built-in monospace list
 font_size = 14               # pixels, 8–48; ctrl+= / ctrl+- zoom, ctrl+0 returns to this
+check_updates = true         # look for a new release once a day; see Desktop app
 
 [alerts]                     # see Alerts below
 enabled = true               # notify at a task's at: time
@@ -246,7 +255,9 @@ with a reminder of the `(A)`, `+project`, `@context`, `due:`, `rep:`,
 `alarm:`, `at:` and `status:` / `progress:` syntax underneath. While typing a
 task, `tab` (or `enter`) completes `+project`, `@context`, `due:`, `rep:` and
 `at:` words; `↑↓` choose among the suggestions, and `←→` always move the
-cursor. The suggestions show while you type, not when you only move the cursor.
+cursor. After a plain word that only starts like one ("the sales rep"), `enter`
+saves the task unless you chose a suggestion with `↑↓`; `tab` completes it.
+The suggestions show while you type, not when you only move the cursor.
 Those words are underlined in the box: `tab` with the cursor anywhere on one
 changes it, listing the other projects, contexts, `rep:` intervals or `at:`
 times to replace the whole word with (or opening the `due:` / `alarm:`

@@ -63,6 +63,9 @@ font_family = ""
 # Text size in pixels, 8 to 48. ctrl+= and ctrl+- zoom for the session;
 # ctrl+0 returns to this size.
 font_size = 14
+# Ask GitHub once a day whether there is a new release, and say so at the top
+# of the window. false only looks when you click Check for updates in the help.
+check_updates = true
 
 [alerts]
 # Remind you of open tasks that have an at: time (at:1430, at:3pm), on their

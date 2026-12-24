@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.6.0 (2026-12-23)
 
 - katTasks-gui says when there is a new release, and **Update now** on the
   help screen installs it on Windows (x86-64) and Linux; elsewhere it opens

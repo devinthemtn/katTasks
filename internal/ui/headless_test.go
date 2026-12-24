@@ -563,13 +563,33 @@ func TestWrapInput(t *testing.T) {
 	}
 }
 
-// tab on a +project, rec: or at: word anywhere in the line lists what it
+// Typing rep: suggests intervals, and so does rec:, its older name.
+func TestRecurSuggestions(t *testing.T) {
+	for typed, want := range map[string]string{"rep": "rep:1d", "rep:+": "rep:+1w", "rec": "rec:1d", "rec:+": "rec:+1w"} {
+		m := scriptModel(t, nil)
+		m.startAdd()
+		m = typeText(m, "Water plants "+typed)
+		if len(m.sugg) == 0 || m.sugg[0] != want {
+			t.Errorf("typing %s: suggestions %q, want %s first", typed, m.sugg, want)
+		}
+		m = typeText(m, " x")
+		m.input.SetCursor(15) // in the tag
+		if typed == "rep:+" || typed == "rec:+" {
+			m = press(m, tea.KeyTab)
+			if len(m.sugg) == 0 || m.sugg[0][:4] != typed[:4] {
+				t.Errorf("tab on %s: suggestions %q", typed, m.sugg)
+			}
+		}
+	}
+}
+
+// tab on a +project, rep: or at: word anywhere in the line lists what it
 // could be instead; picking one replaces the whole word.
 func TestTabChangesWord(t *testing.T) {
 	m := scriptModel(t, nil)
 	m.known = []string{"+home", "+work", "@desk"}
 	m.startAdd()
-	m = typeText(m, "Fix it +work rec:1w later")
+	m = typeText(m, "Fix it +work rep:1w later")
 	if ws := inputWords(m.input.Value()); len(ws) != 2 || ws[0].kind != "project" || ws[1].kind != "tag" {
 		t.Fatalf("words %+v", ws)
 	}
@@ -579,13 +599,13 @@ func TestTabChangesWord(t *testing.T) {
 		t.Fatalf("tab on +work: suggestions %q", m.sugg)
 	}
 	m = press(m, tea.KeyTab)
-	if v := m.input.Value(); v != "Fix it +home rec:1w later" {
+	if v := m.input.Value(); v != "Fix it +home rep:1w later" {
 		t.Fatalf("after picking: %q", v)
 	}
-	m.input.SetCursor(15) // in rec:1w
+	m.input.SetCursor(15) // in rep:1w
 	m = press(m, tea.KeyTab)
-	if len(m.sugg) == 0 || m.sugg[0] == "rec:1w" {
-		t.Fatalf("tab on rec:1w: suggestions %q", m.sugg)
+	if len(m.sugg) == 0 || m.sugg[0] == "rep:1w" {
+		t.Fatalf("tab on rep:1w: suggestions %q", m.sugg)
 	}
 	pick := m.sugg[1]
 	m = press(m, tea.KeyDown)

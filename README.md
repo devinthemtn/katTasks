@@ -15,7 +15,7 @@ katTasks [flags] COMMAND ARGS...  run one command and exit (see Command line)
 - Vim-style keys, two-key chords, visual multi-select, and a command palette (`:`).
 - Every key can be rebound, and you can pick or write your own color theme.
 - A search language: `+Work due:+1w -@waiting pri:A-C status:doing`.
-- `rec:` recurring tasks, `due:` dates you can type as `due:fri`, and archiving to `done.txt`.
+- `rep:` recurring tasks, `due:` dates you can type as `due:fri`, and archiving to `done.txt`.
 - A month calendar and a week agenda, with times of day from `at:` tags.
 - Tasks in progress (`status:doing`, `progress:40`), shown as badges in the list.
 - Alerts at a task's `at:` time and alarms that ring like an alarm clock,
@@ -242,13 +242,13 @@ Keys are written like `ctrl+u`, `alt+x`, `shift+tab`, `enter`, `esc`, `space`,
 `tab`, `up`, `pgdown` or `f5`.
 
 Adding (`a`) or editing a task opens a small box in the middle of the screen,
-with a reminder of the `(A)`, `+project`, `@context`, `due:`, `rec:`,
+with a reminder of the `(A)`, `+project`, `@context`, `due:`, `rep:`,
 `alarm:`, `at:` and `status:` / `progress:` syntax underneath. While typing a
-task, `tab` (or `enter`) completes `+project`, `@context`, `due:`, `rec:` and
+task, `tab` (or `enter`) completes `+project`, `@context`, `due:`, `rep:` and
 `at:` words; `↑↓` choose among the suggestions, and `←→` always move the
 cursor. The suggestions show while you type, not when you only move the cursor.
 Those words are underlined in the box: `tab` with the cursor anywhere on one
-changes it, listing the other projects, contexts, `rec:` intervals or `at:`
+changes it, listing the other projects, contexts, `rep:` intervals or `at:`
 times to replace the whole word with (or opening the `due:` / `alarm:`
 picker). A long task wraps onto more lines of the box, so all of it shows.
 `at:` offers the next half hours, and the times that fit what you've typed
@@ -453,7 +453,7 @@ toast that stays on screen until you do. On Linux it needs notify-send
 button. On macOS it's an alert with a Stop button rather than a
 notification. Alarms are sent like [alerts](#alerts): by katTasks,
 katTasks-gui and `katTasks remind` in the background, once each, and up to
-15 minutes late after sleep. Done tasks don't ring. When a `rec:` task is
+15 minutes late after sleep. Done tasks don't ring. When a `rep:` task is
 completed, its next copy's alarm moves along with its due date.
 `katTasks remind -test-alarm` rings a sample one now.
 
@@ -477,7 +477,7 @@ between in two ordinary tags, which other todo.txt tools keep and ignore:
 by 10% (down to 0 removes it). They work on every marked task in visual mode,
 and are one undo step. Reaching 100% doesn't complete a task; `x` does. A done
 task keeps both tags, so reopening it restores them, but the next copy of a
-`rec:` task starts without them. Search with `status:doing` or
+`rep:` task starts without them. Search with `status:doing` or
 `progress:>50`, or save one as a sidebar search:
 
 ```toml
@@ -487,18 +487,21 @@ doing = "status:doing"
 
 ## Recurring tasks
 
-Add a `rec:` tag, and completing the task queues the next occurrence right
+Add a `rep:` tag, and completing the task queues the next occurrence right
 after it (marked `↻` in the list):
 
 | tag | next occurrence |
 |---|---|
-| `rec:1w` | 1 week after the day you complete it |
-| `rec:+1w` | 1 week after the current due date (strict); good for bills |
-| `rec:3d`, `rec:5b`, `rec:2m`, `rec:1y` | units: `d` days, `b` business days, `w` weeks, `m` months, `y` years |
+| `rep:1w` | 1 week after the day you complete it |
+| `rep:+1w` | 1 week after the current due date (strict); good for bills |
+| `rep:3d`, `rep:5b`, `rep:2m`, `rep:1y` | units: `d` days, `b` business days, `w` weeks, `m` months, `y` years |
 
 If the task has no due date, one is added. A `t:` threshold date moves along
 with the due date and keeps the same gap. Month steps stop at the end of the
 month, so Jan 31 plus a month is Feb 28.
+
+The tag used to be `rec:`, which still works the same, so tasks that have it
+keep repeating. If a task has both, `rep:` counts.
 
 Completing a task drops its priority, as todo.sh does, but keeps it as a
 `pri:X` tag so reopening the task restores it.
@@ -611,7 +614,7 @@ the task list to see the numbers. Several numbers can be given as `do 2 5` or
 | `append N TEXT…` (`app`), `prepend N TEXT…` (`prep`) | add text to the end / start of task N |
 | `replace N TEXT…` | replace task N; its priority and creation date are kept if TEXT has none |
 | `pri N X` (`p`), `depri N…` (`dp`) | set / remove the priority |
-| `do N…` (`done`) | complete tasks; `rec:` tasks queue their next copy |
+| `do N…` (`done`) | complete tasks; `rep:` tasks queue their next copy |
 | `del N [TERM]` (`rm`) | delete task N (asks unless `-f`), or just remove TERM from it |
 | `archive` | move completed tasks to done.txt |
 | `ls [QUERY…]` (`list`) | list tasks matching a search query, as in `/` |
@@ -630,8 +633,8 @@ the task list to see the numbers. Several numbers can be given as `do 2 5` or
 ```
 $ katTasks alarm +5m Tea is ready
 $ katTasks alert in 20m Move the laundry
-$ katTasks add "Pay rent +Home due:2026-12-01 rec:+1m"
-4 2026-11-18 Pay rent +Home due:2026-12-01 rec:+1m
+$ katTasks add "Pay rent +Home due:2026-12-01 rep:+1m"
+4 2026-11-18 Pay rent +Home due:2026-12-01 rep:+1m
 TODO: 4 added.
 $ katTasks ls +Home due:+1m
 $ katTasks -json ls pri:A | jq '.[].text'
@@ -652,8 +655,8 @@ apps keep and ignore:
 | tag | meaning |
 |---|---|
 | `due:2026-12-01` | due date (relative dates you type become this) |
-| `t:2026-11-28` | threshold date, moved along by `rec:` |
-| `rec:1w`, `rec:+1m` | repeat on completion |
+| `t:2026-11-28` | threshold date, moved along by `rep:` |
+| `rep:1w`, `rep:+1m` | repeat on completion (`rec:` also works) |
 | `at:1430`, `at:3pm` | time of day: agenda and alerts |
 | `alarm:2026-12-01T0730` | alarm date and time |
 | `alert:2026-12-01T0730` | a one-time alert at that date and time (`/alert` sets it; type `alert:3h5m` for that long from now) |

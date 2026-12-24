@@ -232,7 +232,29 @@ func (m *Model) submitInput() {
 var keywordWords = []string{
 	"due:", "due:today", "due:tomorrow", "due:mon", "due:tue", "due:wed", "due:thu", "due:fri", "due:sat", "due:sun", "due:+1w", "due:+1m",
 	"alarm:", "alert:",
-	"rec:1d", "rec:1b", "rec:1w", "rec:2w", "rec:1m", "rec:1y", "rec:+1w", "rec:+1m", "rec:+1y",
+	"rep:1d", "rep:1b", "rep:1w", "rep:2w", "rep:1m", "rep:1y", "rep:+1w", "rep:+1m", "rep:+1y",
+}
+
+// isRecurWord reports whether w is a rep: word, or a rec: one, the older name
+// for the same tag.
+func isRecurWord(w string) bool {
+	lw := strings.ToLower(w)
+	return strings.HasPrefix(lw, "rep:") || strings.HasPrefix(lw, "rec:")
+}
+
+// recurSuggestions are the rep: words of keywordWords, written with rec:
+// if that is how word (lowercase) starts.
+func recurSuggestions(word string) []string {
+	var out []string
+	for _, k := range keywordWords {
+		if v, ok := strings.CutPrefix(k, "rep:"); ok {
+			if strings.HasPrefix(word, "rec") {
+				k = "rec:" + v
+			}
+			out = append(out, k)
+		}
+	}
+	return out
 }
 
 // alertLengths are the alert: lengths suggested after "alert:": eight, as
@@ -356,7 +378,7 @@ func (m *Model) wordSpanAtCursor() (int, int) {
 }
 
 // wordKind is "project", "context" or "tag" for a word that has a list or
-// a picker to change it with (+project, @context, due:, alarm:, rec:, at:),
+// a picker to change it with (+project, @context, due:, alarm:, rep:, at:),
 // and "" for any other word.
 func wordKind(w string) string {
 	lw := strings.ToLower(w)
@@ -365,7 +387,7 @@ func wordKind(w string) string {
 		return "project"
 	case len(w) > 1 && w[0] == '@':
 		return "context"
-	case isDueWord(w), isAlarmWord(w), isAlertWord(w), strings.HasPrefix(lw, "rec:"), strings.HasPrefix(lw, "at:"):
+	case isDueWord(w), isAlarmWord(w), isAlertWord(w), isRecurWord(w), strings.HasPrefix(lw, "at:"):
 		return "tag"
 	}
 	return ""
@@ -401,7 +423,7 @@ func inputWords(val string) []inputWord {
 
 // changeWord handles tab on a word wordKind knows: it puts the cursor at
 // the word's end and opens its picker (due:, alarm:) or lists the other
-// values it could be (other projects or contexts, rec: intervals, at:
+// values it could be (other projects or contexts, rep: intervals, at:
 // times), to replace the whole word with. False if the cursor isn't on one.
 func (m *Model) changeWord() bool {
 	start, end := m.wordSpanAtCursor()
@@ -427,12 +449,8 @@ func (m *Model) changeWord() bool {
 		}
 	case isAlertWord(w):
 		pool = alertSuggestions("alert:")
-	case strings.HasPrefix(lw, "rec:"):
-		for _, k := range keywordWords {
-			if strings.HasPrefix(k, "rec:") {
-				pool = append(pool, k)
-			}
-		}
+	case isRecurWord(w):
+		pool = recurSuggestions(lw)
 	default: // at:
 		pool = atSuggestions("at:", time.Now())
 	}
@@ -483,13 +501,16 @@ func (m *Model) updateSuggestions() {
 		m.keepSugg(prev)
 		return
 	case len(lw) >= 3 && (strings.HasPrefix("due:", lw) || strings.HasPrefix(lw, "due:") ||
-		strings.HasPrefix("rec:", lw) || strings.HasPrefix(lw, "rec:") ||
+		strings.HasPrefix("rep:", lw) || strings.HasPrefix("rec:", lw) || isRecurWord(w) ||
 		strings.HasPrefix("alarm:", lw) && !strings.HasPrefix(lw, "alarm:") ||
 		strings.HasPrefix("alert:", lw) && !strings.HasPrefix(lw, "alert:")):
 		if m.mode == modeFilter {
 			return
 		}
 		pool = keywordWords
+		if strings.HasPrefix(lw, "rec") {
+			pool = recurSuggestions(lw)
+		}
 	default:
 		return
 	}

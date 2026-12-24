@@ -125,7 +125,7 @@ type Input struct {
 	SuggIdx  int      `json:"suggIdx"`
 	SuggDesc string   `json:"suggDesc"` // what the chosen /script does
 	Hint     string   `json:"hint"`
-	// Words are the words tab can change (+project, @context, due:, rec:,
+	// Words are the words tab can change (+project, @context, due:, rep:,
 	// alarm:, at:), for a task being added or edited.
 	Words []InputWord `json:"words"`
 	// Alarm is the alarm: date and time picker, when it's open.

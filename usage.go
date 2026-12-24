@@ -15,7 +15,7 @@ import (
 // examples end katTasks -h: a command and what it does.
 var examples = [][2]string{
 	{`katTasks add "Call mom +Family due:fri"`, "add a task, due on Friday"},
-	{`katTasks add "(A) Pay rent due:2026-12-01 rec:+1m"`, "a top-priority task that repeats monthly"},
+	{`katTasks add "(A) Pay rent due:2026-12-01 rep:+1m"`, "a top-priority task that repeats monthly"},
 	{"katTasks ls", "list every open task"},
 	{"katTasks ls +Work due:+1w -@waiting", "+Work due within a week, not @waiting"},
 	{"katTasks do 3", "complete task 3 (L in the task list shows numbers)"},

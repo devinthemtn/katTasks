@@ -109,11 +109,11 @@ func (m Model) viewBody() string {
 // katTasks-gui through the snapshot.
 var (
 	typingHelp = []string{
-		"tab        complete +project / @context / due: / rec: / at:",
+		"tab        complete +project / @context / due: / rep: / at:",
 		"↑/↓        choose suggestion",
 		"enter      save        esc  cancel",
 		"due:       today, tomorrow, mon..sun, +3d, +2w, +1m",
-		"rec:       1d 2w 1m 1y 5b (b = business days); rec:+1w = from due date",
+		"rep:       1d 2w 1m 1y 5b (b = business days); rep:+1w = from due date",
 		"at:        930 1400 3pm; on the due: day, or every day without one",
 		"alarm:     opens a picker: a date and time that rings like an alarm clock",
 		"/alert     quick timers: type minutes, or 5/15/30 min, 1 hour, pomodoro, breaks",

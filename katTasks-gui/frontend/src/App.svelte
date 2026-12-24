@@ -245,7 +245,7 @@
     [{ text: '(A) ', style: 'key' }, { text: 'priority, at the start', style: 'dim' }],
     [{ text: '+project ', style: 'project' }, { text: '@context ', style: 'context' }, { text: 'key:value ', style: 'tag' }, { text: '{{highlight}}', style: 'highlight' }],
     [{ text: 'due:', style: 'tag' }, { text: 'opens a calendar, or type today fri +3d 2026-12-01', style: 'dim' }],
-    [{ text: 'rec:', style: 'tag' }, { text: '1w 3d 5b 1m 1y · rec:+1w counts from due', style: 'dim' }],
+    [{ text: 'rep:', style: 'tag' }, { text: '1w 3d 5b 1m 1y · rep:+1w counts from due', style: 'dim' }],
     [{ text: 'alarm:', style: 'tag' }, { text: 'opens a date and time picker; rings like an alarm clock · or ', style: 'dim' }, { text: '/alert', style: 'tag' }, { text: ' for quick timers', style: 'dim' }],
     [{ text: 'alert:', style: 'tag' }, { text: '3h5m 20m 90 · one alert that long from now, short sound', style: 'dim' }],
     [{ text: 'at:', style: 'tag' }, { text: '930 1400 3pm · on its due: day, or daily; agenda + alerts', style: 'dim' }],

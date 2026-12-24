@@ -244,7 +244,7 @@ export interface Input {
     "hint": string;
 
     /**
-     * Words are the words tab can change (+project, @context, due:, rec:,
+     * Words are the words tab can change (+project, @context, due:, rep:,
      * alarm:, at:), for a task being added or edited.
      */
     "words": InputWord[] | null;

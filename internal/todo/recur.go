@@ -6,7 +6,8 @@ import (
 	"time"
 )
 
-// Recurrence is a parsed rec: tag, e.g. rec:1w or rec:+2m.
+// Recurrence is a parsed rep: tag, e.g. rep:1w or rep:+2m. The tag was
+// called rec: before, and rec: still works the same.
 //
 // Units: d (days), b (business days, Mon–Fri), w (weeks), m (months),
 // y (years). A leading "+" makes the recurrence strict: the next date is
@@ -17,7 +18,7 @@ type Recurrence struct {
 	Strict bool
 }
 
-// ParseRecurrence parses the value of a rec: tag.
+// ParseRecurrence parses the value of a rep: tag.
 func ParseRecurrence(v string) (Recurrence, bool) {
 	var r Recurrence
 	if len(v) > 0 && v[0] == '+' {
@@ -95,13 +96,17 @@ func addMonths(d time.Time, n int) time.Time {
 	return time.Date(first.Year(), first.Month(), day, 0, 0, 0, 0, d.Location())
 }
 
-// Recurrence returns the task's rec: tag, if it has a valid one.
+// Recurrence returns the task's rep: tag, if it has a valid one, or else its
+// rec: tag, the older name for it.
 func (t *Task) Recurrence() (Recurrence, bool) {
-	v, ok := t.Tag("rec")
-	if !ok {
-		return Recurrence{}, false
+	for _, key := range []string{"rep", "rec"} {
+		if v, ok := t.Tag(key); ok {
+			if r, ok := ParseRecurrence(v); ok {
+				return r, true
+			}
+		}
 	}
-	return ParseRecurrence(v)
+	return Recurrence{}, false
 }
 
 // threshold returns the t:YYYY-MM-DD date, if any.
@@ -116,7 +121,7 @@ func (t *Task) threshold() (time.Time, bool) {
 
 // Next builds the follow-up task for a recurring task completed on now.
 // It should be called on the task before it is completed. It returns false
-// if the task has no valid rec: tag.
+// if the task has no valid rep: tag.
 //
 //   - With a due date, the new due date is the old one + interval (strict)
 //     or the completion date + interval (normal).

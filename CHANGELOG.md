@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Repeating tasks are now written `rep:1w` instead of `rec:1w`, in the
+  suggestions, help and docs. `rec:` still works, and tasks that have it keep
+  it when they repeat.
+
 ## 2.4.0 (2026-12-14)
 
 - New `[view]` settings `start` and `start_filter` choose what katTasks and

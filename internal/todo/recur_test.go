@@ -49,6 +49,11 @@ func TestNext(t *testing.T) {
 	cases := []struct{ in, want string }{
 		// normal: from completion date
 		{"(A) 2026-11-01 Water plants due:2026-11-10 rec:1w", "(A) 2026-11-18 Water plants due:2026-11-25 rec:1w"},
+		// rep: is the tag; rec: is its older name, kept as written
+		{"(A) 2026-11-01 Water plants due:2026-11-10 rep:1w", "(A) 2026-11-18 Water plants due:2026-11-25 rep:1w"},
+		{"Pay rent due:2026-11-01 rep:+1m", "Pay rent due:2026-12-01 rep:+1m"},
+		{"Both rec:1d rep:1w", "Both rec:1d rep:1w due:2026-11-25"},
+		{"Bad rep rep:often rec:1d", "Bad rep rep:often rec:1d due:2026-11-19"},
 		// strict: from old due date
 		{"Pay rent due:2026-11-01 rec:+1m", "Pay rent due:2026-12-01 rec:+1m"},
 		// no due date: one is added

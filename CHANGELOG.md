@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.5.0 (2026-12-23)
 
 - Repeating tasks are now written `rep:1w` instead of `rec:1w`, in the
   suggestions, help and docs. `rec:` still works, and tasks that have it keep

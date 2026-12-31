@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -137,6 +138,11 @@ type Input struct {
 	Alarm *AlarmPicker `json:"alarm"`
 	// Choice is the list a /script asked for with kat.choose, when it's open.
 	Choice *Choice `json:"choice"`
+	// Note is the note: list, when it's open.
+	Note *NotePicker `json:"note"`
+	// NoteLine says which note the task will be linked to when it's saved,
+	// or why it can't be.
+	NoteLine string `json:"noteLine"`
 }
 
 // InputWord is a word of the input, Start to End in runes; Kind is
@@ -145,6 +151,22 @@ type InputWord struct {
 	Start int    `json:"start"`
 	End   int    `json:"end"`
 	Kind  string `json:"kind"`
+}
+
+// NotePicker is the note: list of katnotes notes.
+type NotePicker struct {
+	Query string    `json:"query"`
+	Rows  []NoteRow `json:"rows"`
+	Idx   int       `json:"idx"` // the highlighted row
+	// Message is shown when there are no rows; Failed if it's an error.
+	Message string `json:"message"`
+	Failed  bool   `json:"failed"`
+}
+
+// NoteRow is one row of the note: list.
+type NoteRow struct {
+	Name string `json:"name"`
+	Desc string `json:"desc"`
 }
 
 // Choice is a /script's kat.choose list.
@@ -409,6 +431,13 @@ func (m Model) inputState() *Input {
 		for _, w := range inputWords(in.Value) {
 			in.Words = append(in.Words, InputWord{w.start, w.end, w.kind})
 		}
+		in.NoteLine = m.noteLine()
+		if p := m.notePick; p != nil {
+			in.Note = &NotePicker{Query: p.query, Idx: p.idx, Message: p.message(), Failed: p.err != nil}
+			for _, r := range p.rows {
+				in.Note.Rows = append(in.Note.Rows, NoteRow{r.name, r.desc})
+			}
+		}
 	case modeFilter:
 		in.Label, in.Hint = "filter", m.inputHint()
 	case modeSaveName:
@@ -477,7 +506,14 @@ func (m Model) footerSegs() [2][]Seg {
 			l2 = []Seg{{Text: fmt.Sprintf("VISUAL %d", len(m.sel)), Style: "chip"},
 				{Text: " space mark · x done · d delete · p priority · yy copy · esc leave", Style: "dim"}}
 		} else {
-			for _, name := range shortHelpActions {
+			names := shortHelpActions
+			if t := m.selected(); t != nil {
+				if note, _ := listview.LinkedNote(t); note != "" {
+					i := slices.Index(names, "edit") + 1
+					names = slices.Insert(slices.Clone(names), i, "open_note")
+				}
+			}
+			for _, name := range names {
 				ks := m.km.keysFor(name)
 				if len(ks) == 0 {
 					continue

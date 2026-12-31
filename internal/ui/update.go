@@ -27,6 +27,9 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case notesListedMsg:
 		m.notesListed(msg)
 		return m, nil
+	case notePickListedMsg:
+		m.notePickListed(msg)
+		return m, nil
 	case noteLinkedMsg:
 		m.noteLinked(msg)
 		return m, nil
@@ -64,7 +67,10 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				// the due: picker closed on a key it doesn't use; type it
 			}
 			if m.choice != nil {
-				m.choiceKey(msg.String())
+				cmd := m.choiceKey(msg.String())
+				return m, cmd
+			}
+			if m.notePick != nil && m.notePickKey(msg) {
 				return m, nil
 			}
 			return m.updateInput(msg)

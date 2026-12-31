@@ -43,6 +43,10 @@ func (m Model) viewTaskPopup() string {
 		lines = append(lines, "")
 	}
 
+	if l := m.noteLine(); l != "" {
+		lines = append(lines, m.st.link.Render(ansi.Truncate("⇄ "+l, w, "…")))
+	}
+
 	if m.pick != nil {
 		lines = append(lines, m.st.faint.Render(strings.Repeat("─", w)))
 		lines = append(lines, m.viewAlarmPicker(w)...)
@@ -51,6 +55,12 @@ func (m Model) viewTaskPopup() string {
 	if m.choice != nil {
 		lines = append(lines, m.st.faint.Render(strings.Repeat("─", w)))
 		lines = append(lines, m.viewChoice(w)...)
+		return m.st.paneFocused.Padding(0, 1).Width(w + 2).Render(strings.Join(lines, "\n"))
+	}
+
+	if m.notePick != nil {
+		lines = append(lines, m.st.faint.Render(strings.Repeat("─", w)))
+		lines = append(lines, m.viewNotePicker(w)...)
 		return m.st.paneFocused.Padding(0, 1).Width(w + 2).Render(strings.Join(lines, "\n"))
 	}
 
@@ -64,6 +74,7 @@ func (m Model) viewTaskPopup() string {
 		m.st.tag.Render("alert:") + m.st.faint.Render("3h5m 20m 90 · one alert that long from now, short sound"),
 		m.st.tag.Render("at:") + m.st.faint.Render("930 1400 3pm · on its due: day, or daily; agenda + alerts"),
 		m.st.tag.Render("status:doing progress:40 ") + m.st.faint.Render("in progress · i > < in the list"),
+		m.st.tag.Render("note:") + m.st.faint.Render("links it to a katnotes note, new or existing"),
 		key("/name ") + m.st.faint.Render("run a Lua script from scripts/"),
 		"",
 		key("enter") + m.st.faint.Render(" save · ") + key("esc") + m.st.faint.Render(" cancel · ") +

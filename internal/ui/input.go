@@ -38,6 +38,7 @@ func (m *Model) fitInput() {
 }
 
 func (m *Model) startInput(val string, cursor int) {
+	m.notePick, m.noteFor = nil, nil
 	m.header = 0
 	m.fitInput()
 	m.input.SetValue(val)
@@ -76,8 +77,8 @@ func (m Model) updateInput(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		// Like tab while the list is showing; a /script word still runs
 		// and saves, below.
 		if _, w := m.wordAtCursor(); typingTask && len(m.sugg) > 0 && !m.isScriptSuggestion() && m.sugg[m.suggIdx] != w && (m.suggIdx > 0 || !plainWord(w)) {
-			m.acceptSuggestion()
-			return m, nil
+			cmd := m.acceptSuggestion()
+			return m, cmd
 		}
 		if typingTask && !m.expandScripts() {
 			if m.choice != nil {
@@ -85,12 +86,12 @@ func (m Model) updateInput(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			}
 			return m, nil // the script's error is in the footer; keep typing
 		}
-		m.submitInput()
-		return m, nil
+		cmd := m.submitInput()
+		return m, cmd
 	case "tab":
 		if len(m.sugg) > 0 {
-			m.acceptSuggestion()
-			return m, nil
+			cmd := m.acceptSuggestion()
+			return m, cmd
 		}
 		if typingTask && m.changeWord() {
 			return m, nil
@@ -118,6 +119,10 @@ func (m Model) updateInput(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		case strings.EqualFold(w, "due:"):
 			m.openDuePicker()
 			return m, cmd
+		case isNoteWord(w):
+			if list := m.openNotePicker(); list != nil {
+				return m, tea.Batch(cmd, list)
+			}
 		}
 	}
 	if m.input.Value() != before {
@@ -206,12 +211,13 @@ func (m *Model) moveSugg(d int) bool {
 	return true
 }
 
-func (m *Model) submitInput() {
+func (m *Model) submitInput() tea.Cmd {
 	val := strings.TrimSpace(m.input.Value())
 	md := m.mode
 	m.mode = modeNormal
 	m.input.Blur()
 	m.sugg = nil
+	var cmd tea.Cmd
 
 	switch md {
 	case modeSaveName:
@@ -222,39 +228,43 @@ func (m *Model) submitInput() {
 	case modeAdd:
 		if val == "" {
 			m.setStatus("nothing added")
-			return
+			return nil
 		}
 		t := todo.NewTask(m.canonical(val), time.Now(), m.cfg.Tasks.AddCreationDate)
 		if m.mutate(func() { m.tasks = append(m.tasks, t) }) {
 			m.savedStatus("added", nil, t)
+			cmd = m.linkSaved(t)
 		}
 		m.refresh(t)
 	case modeEdit:
 		t := m.editing
 		m.editing = nil
 		if t == nil {
-			return
+			return nil
 		}
 		if val == "" {
 			m.setStatus("edit cancelled (empty) — use d to delete")
-			return
+			return nil
 		}
 		nt := todo.Parse(m.cfg.View.Dates.Canonical(val, m.header))
 		nt.Normalize(time.Now())
 		if nt.String() == t.String() {
-			return
+			m.status = ""
+			return m.linkSaved(t)
 		}
 		old := t.Clone()
 		if m.mutate(func() { *t = *nt }) {
 			m.savedStatus("saved", old, t)
+			cmd = m.linkSaved(t)
 		}
 		m.refresh(t)
 	}
+	return cmd
 }
 
 var keywordWords = []string{
 	"due:", "due:today", "due:tomorrow", "due:mon", "due:tue", "due:wed", "due:thu", "due:fri", "due:sat", "due:sun", "due:+1w", "due:+1m",
-	"alarm:", "alert:",
+	"alarm:", "alert:", "note:",
 	"rep:1d", "rep:1b", "rep:1w", "rep:2w", "rep:1m", "rep:1y", "rep:+1w", "rep:+1m", "rep:+1y",
 }
 
@@ -532,6 +542,7 @@ func (m *Model) updateSuggestions() {
 		return
 	case len(lw) >= 3 && (strings.HasPrefix("due:", lw) || strings.HasPrefix(lw, "due:") ||
 		strings.HasPrefix("rep:", lw) || strings.HasPrefix("rec:", lw) || isRecurWord(w) ||
+		strings.HasPrefix("note:", lw) ||
 		strings.HasPrefix("alarm:", lw) && !strings.HasPrefix(lw, "alarm:") ||
 		strings.HasPrefix("alert:", lw) && !strings.HasPrefix(lw, "alert:")):
 		if m.mode == modeFilter {
@@ -564,7 +575,7 @@ func (m *Model) keepSugg(prev string) {
 	}
 }
 
-func (m *Model) acceptSuggestion() {
+func (m *Model) acceptSuggestion() tea.Cmd {
 	start, w := m.wordAtCursor()
 	s := m.sugg[m.suggIdx]
 	val := []rune(m.input.Value())
@@ -574,17 +585,24 @@ func (m *Model) acceptSuggestion() {
 			m.runInlineScript(sc, start, end)
 		}
 		m.updateSuggestions()
-		return
+		return nil
 	}
-	if s == "alarm:" || s == "due:" { // completing to these opens a picker
+	if s == "alarm:" || s == "due:" || s == "note:" { // completing to these opens a picker
 		m.input.SetValue(string(val[:start]) + s + string(val[end:]))
 		m.input.SetCursor(start + len([]rune(s)))
-		if s == "due:" {
+		switch s {
+		case "due:":
 			m.openDuePicker()
-		} else {
+		case "note:":
+			cmd := m.openNotePicker()
+			if cmd == nil {
+				m.updateSuggestions()
+			}
+			return cmd
+		default:
 			m.openAlarmPicker()
 		}
-		return
+		return nil
 	}
 	rest := val[end:]
 	ins := []rune(s)
@@ -592,7 +610,7 @@ func (m *Model) acceptSuggestion() {
 		m.input.SetValue(string(val[:start]) + s + string(rest))
 		m.input.SetCursor(start + len(ins))
 		m.updateSuggestions()
-		return
+		return nil
 	}
 	if len(rest) == 0 || rest[0] != ' ' {
 		ins = append(ins, ' ')
@@ -605,4 +623,5 @@ func (m *Model) acceptSuggestion() {
 		m.filter = m.input.Value()
 		m.refresh(nil)
 	}
+	return nil
 }

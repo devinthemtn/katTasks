@@ -29,12 +29,16 @@ echo "$*" >> "` + log + `"
 case "$1 $2" in
 "--json ls") echo '[{"kind":"page","id":"house","title":"House"},{"kind":"page","id":"garden","title":"Garden"}]' ;;
 "tasks import")
-	file=$4; to=$6; raw=$7
+	file=$4; to=$6; raw=$8
+	if [ -e "$0.failimport" ]; then echo "katnotes: sync is off" >&2; exit 1; fi
 	tmp="$file.tmp"
 	while IFS= read -r line; do
 		if [ "$line" = "$raw" ]; then echo "$line kn:abc123 note:$to"; else echo "$line"; fi
 	done < "$file" > "$tmp" && mv "$tmp" "$file"
 	echo "$to:3  - [ ] $raw {kt:abc123}" ;;
+"--json new")
+	if [ -e "$0.failnew" ]; then echo "Error: note already exists" >&2; exit 1; fi
+	echo '{"kind":"page","id":"new-page","title":"x"}' ;;
 "--open "*) ;;
 *) echo "Error: unknown command" >&2; exit 1 ;;
 esac
@@ -79,7 +83,7 @@ func TestAddToNote(t *testing.T) {
 		t.Fatalf("status %q", m.status)
 	}
 	got, _ := os.ReadFile(log)
-	if !strings.Contains(string(got), "tasks import --file "+m.cfg.Files.Todo+" --to page/garden Old task") {
+	if !strings.Contains(string(got), "tasks import --file "+m.cfg.Files.Todo+" --to page/garden -- Old task") {
 		t.Errorf("katnotes args:\n%s", got)
 	}
 

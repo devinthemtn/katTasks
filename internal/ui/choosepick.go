@@ -4,6 +4,7 @@ import (
 	"strconv"
 	"strings"
 
+	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/devinthemtn/katTasks/internal/script"
@@ -38,77 +39,75 @@ func (m *Model) openChoice(s script.Script, start, end int, answers []string, c 
 // starts with it, so "/pri" then "b" sets (B). In a list that takes typing
 // (kat.choose's typed), digits are typed instead, and enter answers with
 // them.
-func (m *Model) choiceKey(k string) {
+func (m *Model) choiceKey(k string) tea.Cmd {
 	c := m.choice
 	if c.typedHint != "" {
 		switch {
 		case len(k) == 1 && k[0] >= '0' && k[0] <= '9' && len(c.typed) < 6:
 			c.typed += k
-			return
+			return nil
 		case k == "backspace" && c.typed != "":
 			c.typed = c.typed[:len(c.typed)-1]
-			return
+			return nil
 		case k == "esc" && c.typed != "": // a second esc cancels
 			c.typed = ""
-			return
+			return nil
 		case (k == "enter" || k == "tab") && c.typed != "":
-			m.answerChoice(c.typed)
-			return
+			return m.answerChoice(c.typed)
 		}
 	}
 	switch k {
 	case "esc":
-		m.answerChoice("")
-		return
+		return m.answerChoice("")
 	case "enter", "tab":
-		m.answerChoice(c.options[c.idx])
-		return
+		return m.answerChoice(c.options[c.idx])
 	case "down", "j", "ctrl+n":
 		c.idx = (c.idx + 1) % len(c.options)
-		return
+		return nil
 	case "up", "k", "ctrl+p", "shift+tab":
 		c.idx = (c.idx - 1 + len(c.options)) % len(c.options)
-		return
+		return nil
 	}
 	if n, err := strconv.Atoi(k); err == nil && n >= 1 && n <= len(c.options) {
-		m.answerChoice(c.options[n-1])
-		return
+		return m.answerChoice(c.options[n-1])
 	}
 	if len([]rune(k)) == 1 {
 		hit := -1
 		for i, o := range c.options {
 			if strings.HasPrefix(strings.ToLower(o), strings.ToLower(k)) {
 				if hit >= 0 {
-					return // more than one; use the arrows
+					return nil // more than one; use the arrows
 				}
 				hit = i
 			}
 		}
 		if hit >= 0 {
-			m.answerChoice(c.options[hit])
+			return m.answerChoice(c.options[hit])
 		}
 	}
+	return nil
 }
 
 // answerChoice closes the list and runs the script again with ans ("" for
 // cancel).
-func (m *Model) answerChoice(ans string) {
+func (m *Model) answerChoice(ans string) tea.Cmd {
 	c := m.choice
 	m.choice = nil
 	answers := append(append([]string(nil), c.answers...), ans)
 	ok := m.runInlineScriptWith(c.s, c.start, c.end, answers)
 	if m.choice != nil { // it asked another question
 		m.choice.submit = c.submit
-		return
+		return nil
 	}
 	m.updateSuggestions()
 	if ok && c.submit && m.expandScripts() {
 		if m.choice != nil { // another /name word asked something
 			m.choice.submit = true
-			return
+			return nil
 		}
-		m.submitInput()
+		return m.submitInput()
 	}
+	return nil
 }
 
 // viewChoice draws the list for the task popup, w cells wide.

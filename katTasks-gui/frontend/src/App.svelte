@@ -194,6 +194,10 @@
     e.stopPropagation();
     if (e.detail < 2) send(() => api.ClickTask(r.index, false, true));
   }
+  function openNote(r: TaskRow, e: MouseEvent) {
+    e.stopPropagation();
+    if (e.detail < 2) send(() => api.OpenNote(r.index));
+  }
   function clickSide(r: SideRow) {
     if (r.kind !== 'header') send(() => api.ClickSidebar(r.index));
   }
@@ -312,6 +316,7 @@
     [{ text: 'alert:', style: 'tag' }, { text: '3h5m 20m 90 · one alert that long from now, short sound', style: 'dim' }],
     [{ text: 'at:', style: 'tag' }, { text: '930 1400 3pm · on its due: day, or daily; agenda + alerts', style: 'dim' }],
     [{ text: 'status:doing progress:40 ', style: 'tag' }, { text: 'in progress · i > < in the list', style: 'dim' }],
+    [{ text: 'note:', style: 'tag' }, { text: 'links it to a katnotes note, new or existing', style: 'dim' }],
     [{ text: '/name ', style: 'key' }, { text: 'run a Lua script from scripts/', style: 'dim' }],
   ];
 
@@ -456,7 +461,7 @@
         {:else}
           {#each s.rows ?? [] as r (r.index)}
             <TaskLine {r} numW={s.numW} cur={r.cursor && s.focus === 'list'} marked={r.marked}
-              onclick={(e) => clickTask(r, e)} ontoggle={(e) => toggleTask(r, e)} />
+              onclick={(e) => clickTask(r, e)} ontoggle={(e) => toggleTask(r, e)} onnote={(e) => openNote(r, e)} />
           {/each}
         {/if}
       </div>
@@ -525,6 +530,7 @@
           <div class="line">
             {#each s.input.sugg ?? [] as g, i}<span class={i === s.input.suggIdx ? 'chip' : 'dim sugg'} onclick={() => pick(i, true)} role="button" tabindex="-1">{i === s.input.suggIdx ? g : ` ${g} `}</span>{/each}{#if s.input.suggDesc}<span class="dim">&nbsp;&nbsp;{s.input.suggDesc}</span>{/if}&nbsp;
           </div>
+          {#if s.input.noteLine}<div class="line c-link">⇄ {s.input.noteLine}</div>{/if}
           <div class="rule"></div>
           {#if s.input.alarm}
             {@const a = s.input.alarm}
@@ -572,6 +578,22 @@
               <button class="btn pos on" onclick={() => key('enter')}><span>{a.kind === 'due' ? 'Set due date' : 'Set alarm'}</span><kbd>enter</kbd></button>
               <button class="btn neg" onclick={() => key('esc')}><span>Cancel</span><kbd>esc</kbd></button>
               <span class="dim">&nbsp;tab date / time</span>
+            </div>
+          {:else if s.input.note}
+            {@const n = s.input.note}
+            <div class="line"><span class="prompt">note ›&nbsp;</span>{n.query}<span class="caret">&nbsp;</span>{#if !n.query}<span class="dim">&nbsp;type to search, or a new note's title</span>{/if}</div>
+            <div class="line">&nbsp;</div>
+            {#if n.message}<div class="line wrap {n.failed ? 'c-error' : 'dim'}">{n.message}</div>{/if}
+            <div class="noterows">
+              {#each n.rows ?? [] as o, i}
+                <div class="line choicerow" class:sel={i === n.idx} use:scrollIntoView={i === n.idx} onclick={() => pick(i, true)} role="button" tabindex="-1">{o.name}<span class="dim">&nbsp;&nbsp;{o.desc}</span></div>
+              {/each}
+            </div>
+            <div class="line">&nbsp;</div>
+            <div class="line btnline">
+              <button class="btn pos on" onclick={() => key('enter')}><span>Pick</span><kbd>enter</kbd></button>
+              <button class="btn neg" onclick={() => key('esc')}><span>Cancel</span><kbd>esc</kbd></button>
+              <span class="dim">&nbsp;<span class="bold">↑↓</span> choose</span>
             </div>
           {:else if s.input.choice}
             {@const c = s.input.choice}

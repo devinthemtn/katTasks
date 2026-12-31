@@ -6,6 +6,12 @@
   setting `date_format` takes a pattern such as `"MM/DD/YYYY"` or
   `"D MMM YYYY"`, and the `date_format` command (press `:`) picks one with a
   preview, in katTasks and katTasks-gui. todo.txt still has `YYYY-MM-DD`.
+- Type `note:` while adding or editing a task to link it to a katnotes note:
+  pick one from the list, or type a title to create a new one. The note is
+  created and linked when the task is saved.
+- `o` opens the note the task under the cursor is linked to, and the footer
+  says so on a linked task. In katTasks-gui, clicking a task's `⇄` opens it too.
+- Adding a task that starts with `-` to a note works.
 
 ## 2.6.0 (2026-12-23)
 

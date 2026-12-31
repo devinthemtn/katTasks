@@ -2,7 +2,8 @@
 //
 // katnotes does the linking: "katnotes tasks import" tags the todo.txt line
 // with kn:<id> note:<kind/id> and adds the task to the note. katTasks only
-// picks the note, runs it, and reloads todo.txt; open_note runs katnotes
+// picks the note (add_to_note, or note: while typing a task: see
+// notepick.go), runs it, and reloads todo.txt; open_note runs katnotes
 // (or katnotes-gui) with --open <kind/id>.
 
 package ui
@@ -39,6 +40,7 @@ type notesListedMsg struct {
 // noteLinkedMsg is the result of "katnotes tasks import".
 type noteLinkedMsg struct {
 	key, raw, out string
+	warn          string // about the task itself, from saving it
 	err           error
 }
 
@@ -77,7 +79,7 @@ func (m *Model) addToNote() tea.Cmd {
 		return nil
 	}
 	if note, ok := listview.LinkedNote(t); ok {
-		m.setStatus("already linked to %s (open_note opens it)", orUnknown(note))
+		m.setStatus("already linked to %s (%s opens it)", orUnknown(note), m.openNoteKey())
 		return nil
 	}
 	if m.stale() {
@@ -87,20 +89,42 @@ func (m *Model) addToNote() tea.Cmd {
 	prog, raw := m.cfg.Katnotes.Command, t.String()
 	m.setStatus("listing katnotes notes…")
 	return func() tea.Msg {
-		out, err := exec.Command(prog, "--json", "ls").Output()
-		if err != nil {
-			var stderr []byte
-			if ee, ok := err.(*exec.ExitError); ok {
-				stderr = ee.Stderr
-			}
-			return notesListedMsg{raw: raw, err: katnotesErr(prog, "command", stderr, err)}
-		}
-		var ns []katnotesNote
-		if err := json.Unmarshal(out, &ns); err != nil {
-			return notesListedMsg{raw: raw, err: fmt.Errorf("%s --json ls: %v", prog, err)}
-		}
-		return notesListedMsg{raw: raw, notes: ns}
+		ns, err := listNotes(prog)
+		return notesListedMsg{raw: raw, notes: ns, err: err}
 	}
+}
+
+// runKatnotes runs "prog --json args..." and decodes what it prints into v.
+func runKatnotes(prog string, v any, args ...string) error {
+	out, err := exec.Command(prog, append([]string{"--json"}, args...)...).Output()
+	if err != nil {
+		var stderr []byte
+		if ee, ok := err.(*exec.ExitError); ok {
+			stderr = ee.Stderr
+		}
+		return katnotesErr(prog, "command", stderr, err)
+	}
+	if err := json.Unmarshal(out, v); err != nil {
+		return fmt.Errorf("%s --json %s: %v", prog, args[0], err)
+	}
+	return nil
+}
+
+func listNotes(prog string) (ns []katnotesNote, err error) {
+	err = runKatnotes(prog, &ns, "ls")
+	return ns, err
+}
+
+// createNote makes a page with this title and returns its key (kind/id).
+func createNote(prog, title string) (string, error) {
+	var n katnotesNote
+	if err := runKatnotes(prog, &n, "new", "--no-edit", "--", title); err != nil {
+		return "", err
+	}
+	if n.Kind == "" || n.ID == "" {
+		return "", fmt.Errorf("%s new didn't say which note it created", prog)
+	}
+	return n.Kind + "/" + n.ID, nil
 }
 
 // notesListed opens the command palette as a note picker: typing filters
@@ -139,25 +163,83 @@ func (m *Model) linkToNote(raw, key string) tea.Cmd {
 	}
 	prog, file := m.cfg.Katnotes.Command, m.cfg.Files.Todo
 	m.setStatus("linking to %s…", key)
+	return func() tea.Msg { return importTask(prog, file, key, raw) }
+}
+
+// importTask has katnotes add the todo.txt line raw to the note key.
+func importTask(prog, file, key, raw string) noteLinkedMsg {
+	out, err := exec.Command(prog, "tasks", "import", "--file", file, "--to", key, "--", raw).CombinedOutput()
+	if err != nil {
+		return noteLinkedMsg{key: key, raw: raw, err: katnotesErr(prog, "command", out, err)}
+	}
+	return noteLinkedMsg{key: key, raw: raw, out: string(out)}
+}
+
+// linkSaved links t, just added or saved, to the note chosen for it with
+// note:, creating the note first if it's a new one.
+func (m *Model) linkSaved(t *todo.Task) tea.Cmd {
+	c := m.noteFor
+	m.noteFor = nil
+	if c == nil {
+		return nil
+	}
+	if why := cantLink(t); why != "" {
+		m.setError("saved, but not linked: %s", why)
+		return nil
+	}
+	if m.stale() {
+		m.setError("not linked: todo.txt changed on disk — press r to reload, then use add_to_note")
+		return nil
+	}
+	warn := ""
+	if m.statusErr && m.status != "" { // savedStatus's warning; keep it for noteLinked to repeat
+		warn = m.status
+	} else {
+		m.setStatus("saved; linking to %s…", c)
+	}
+	prog, file, raw, key := m.cfg.Katnotes.Command, m.cfg.Files.Todo, t.String(), c.key
 	return func() tea.Msg {
-		out, err := exec.Command(prog, "tasks", "import", "--file", file, "--to", key, raw).CombinedOutput()
-		if err != nil {
-			return noteLinkedMsg{key: key, raw: raw, err: katnotesErr(prog, "command", out, err)}
+		if !c.isNew {
+			msg := importTask(prog, file, key, raw)
+			msg.warn = warn
+			if msg.err != nil {
+				msg.err = fmt.Errorf("task saved, but not linked: %w", msg.err)
+			}
+			return msg
 		}
-		return noteLinkedMsg{key: key, raw: raw, out: string(out)}
+		key, err := createNote(prog, c.title)
+		if err != nil {
+			return noteLinkedMsg{raw: raw, err: fmt.Errorf("task saved, but the note wasn't created: %w", err)}
+		}
+		msg := importTask(prog, file, key, raw)
+		msg.warn = warn
+		if msg.err != nil {
+			msg.err = fmt.Errorf("task saved and %s created, but not linked: %w", key, msg.err)
+		}
+		return msg
 	}
 }
 
 // noteLinked reloads todo.txt after katnotes tagged the line, keeping the
-// cursor on the task.
+// cursor where it is, and an edit begun in the meantime.
 func (m *Model) noteLinked(msg noteLinkedMsg) {
 	if msg.err != nil {
 		m.setError("%v", msg.err)
 		return
 	}
+	keep, editing := "", ""
+	if t := m.selected(); t != nil {
+		keep = t.String()
+	}
+	if m.mode == modeEdit && m.editing != nil {
+		editing = m.editing.String()
+	}
 	if err := m.load(); err != nil {
 		m.setError("linked, but reloading todo.txt failed: %v", err)
 		return
+	}
+	if m.mode == modeConfirm {
+		m.mode = modeNormal // the question was about tasks load has replaced
 	}
 	m.undo = nil // the file changed outside the undo history
 	var linked *todo.Task
@@ -169,7 +251,33 @@ func (m *Model) noteLinked(msg noteLinkedMsg) {
 			}
 		}
 	}
-	m.refresh(linked)
+	// find is the reloaded task that was the line old.
+	find := func(old string) *todo.Task {
+		if old == msg.raw && linked != nil {
+			return linked
+		}
+		for _, t := range m.tasks {
+			if t.String() == old {
+				return t
+			}
+		}
+		return nil
+	}
+	if t := find(keep); keep != "" && t != nil {
+		m.refresh(t)
+	}
+	if editing != "" {
+		m.editing = find(editing)
+		switch {
+		case m.editing == nil:
+			m.mode = modeAdd // the line is gone; don't lose what was typed
+		case m.editing == linked:
+			// Saving the edit without the new tags would undo the link.
+			pos := m.input.Position()
+			m.input.SetValue(strings.TrimRight(m.input.Value(), " ") + strings.TrimPrefix(linked.String(), msg.raw))
+			m.input.SetCursor(pos)
+		}
+	}
 	where := msg.key
 	if linked != nil {
 		if note, _ := listview.LinkedNote(linked); note != "" {
@@ -180,7 +288,19 @@ func (m *Model) noteLinked(msg noteLinkedMsg) {
 		m.setStatus("linked to %s — %s", where, lastLine(strings.TrimSpace(msg.out)))
 		return
 	}
-	m.setStatus("linked to %s", where)
+	if msg.warn != "" {
+		m.setError("%s · linked to %s", msg.warn, where)
+		return
+	}
+	m.setStatus("linked to %s · %s opens it", where, m.openNoteKey())
+}
+
+// openNoteKey is how to run open_note: its key, or its command.
+func (m *Model) openNoteKey() string {
+	if ks := m.km.keysFor("open_note"); len(ks) > 0 {
+		return ks[0]
+	}
+	return ":open_note"
 }
 
 // openNote opens the note the task under the cursor is linked to: the

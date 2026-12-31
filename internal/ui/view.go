@@ -119,6 +119,7 @@ var (
 		"rep:       1d 2w 1m 1y 5b (b = business days); rep:+1w = from due date",
 		"at:        930 1400 3pm; on the due: day, or every day without one",
 		"alarm:     opens a picker: a date and time that rings like an alarm clock",
+		"note:      links the task to a katnotes note: pick one, or type a new one's title",
 		"/alert     quick timers: type minutes, or 5/15/30 min, 1 hour, pomodoro, breaks",
 		"/name      run a Lua script from scripts/ (tab, or when saving)",
 	}
@@ -544,6 +545,8 @@ func shortLabel(name string) string {
 		return "pane"
 	case "palette":
 		return "commands"
+	case "open_note":
+		return "open note"
 	}
 	return actionByName[name].desc
 }

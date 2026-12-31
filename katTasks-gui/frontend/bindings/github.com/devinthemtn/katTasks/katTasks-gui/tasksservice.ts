@@ -88,6 +88,13 @@ export function Key(name: string): $CancellablePromise<ui$0.Snapshot> {
 }
 
 /**
+ * OpenNote opens the katnotes note a task is linked to.
+ */
+export function OpenNote(index: number): $CancellablePromise<ui$0.Snapshot> {
+    return $Call.ByID(2405955703, index);
+}
+
+/**
  * Paste types text into the input being edited.
  */
 export function Paste(text: string): $CancellablePromise<ui$0.Snapshot> {

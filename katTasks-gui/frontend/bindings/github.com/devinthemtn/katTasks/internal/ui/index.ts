@@ -16,6 +16,8 @@ export type {
     HelpRow,
     Input,
     InputWord,
+    NotePicker,
+    NoteRow,
     PaletteRow,
     PickDay,
     Seg,

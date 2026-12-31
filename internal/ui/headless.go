@@ -185,6 +185,19 @@ func (h *Headless) ClickTask(index int, open, toggle bool) Snapshot {
 	})
 }
 
+// OpenNote opens the katnotes note the visible task at index is linked to.
+func (h *Headless) OpenNote(index int) Snapshot {
+	return h.do(func(m *Model) tea.Cmd {
+		if m.mode != modeNormal || m.showHelp || index < 0 || index >= len(m.visible) {
+			return nil
+		}
+		m.status = ""
+		m.focus, m.cursor = focusList, index
+		m.clampCursor()
+		return m.openNote()
+	})
+}
+
 // ClickCalendarTask lists the calendar's chosen day with the cursor on its
 // task at index; with open it also edits it.
 func (h *Headless) ClickCalendarTask(index int, open bool) Snapshot {
@@ -243,8 +256,8 @@ func (h *Headless) Run(name string) Snapshot {
 }
 
 // Pick chooses row index of the open list: a command palette entry, a
-// theme, a date format, a completion, a calendar day, an alarm picker day or an option of
-// a script's kat.choose list. With commit it also runs, saves,
+// theme, a date format, a completion, a calendar day, an alarm picker day, a note of the note:
+// list or an option of a script's kat.choose list. With commit it also runs, saves,
 // accepts or opens it.
 func (h *Headless) Pick(index int, commit bool) Snapshot {
 	return h.do(func(m *Model) tea.Cmd {
@@ -260,7 +273,15 @@ func (h *Headless) Pick(index int, commit bool) Snapshot {
 			if index >= 0 && index < len(m.choice.options) {
 				m.choice.idx = index // a /script's kat.choose list; commit picks it
 				if commit {
-					m.answerChoice(m.choice.options[index])
+					return m.answerChoice(m.choice.options[index])
+				}
+			}
+			return nil
+		case (m.mode == modeAdd || m.mode == modeEdit) && m.notePick != nil:
+			if index >= 0 && index < len(m.notePick.rows) {
+				m.notePick.idx = index
+				if commit {
+					m.pickNote(index)
 				}
 			}
 			return nil
@@ -278,7 +299,7 @@ func (h *Headless) Pick(index int, commit bool) Snapshot {
 			index >= 0 && index < len(m.sugg):
 			m.suggIdx = index
 			if commit {
-				m.acceptSuggestion()
+				return m.acceptSuggestion()
 			}
 			return nil
 		default:

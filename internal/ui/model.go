@@ -91,6 +91,8 @@ type Model struct {
 	sugg      []string
 	pick      *alarmPick    // the alarm: date and time picker, over the task popup
 	choice    *scriptChoice // a script's kat.choose list, over the task popup
+	notePick  *notePick     // the note: list, over the task popup
+	noteFor   *noteChoice   // the note to link the task to once it's saved
 	suggIdx   int
 	confirm   string
 	confirmNo bool // the question's "no" button is highlighted

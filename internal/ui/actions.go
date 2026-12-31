@@ -147,7 +147,7 @@ func defineActions() []*action {
 		}},
 		{name: "sync", desc: "re-read todo.txt if another program changed it", group: groupView, run: func(m *Model) tea.Cmd { m.syncFile(true); return nil }},
 		{name: "add_to_note", desc: "add task to a katnotes note (linked: kn:)", group: groupEdit, needsTask: true, run: func(m *Model) tea.Cmd { return m.addToNote() }},
-		{name: "open_note", desc: "open the task's linked note in katnotes", group: groupView, needsTask: true, run: func(m *Model) tea.Cmd { return m.openNote() }},
+		{name: "open_note", desc: "open the task's linked note in katnotes", group: groupView, defaults: []string{"o"}, needsTask: true, run: func(m *Model) tea.Cmd { return m.openNote() }},
 		{name: "settings", desc: "edit settings in your editor", group: groupView, run: func(m *Model) tea.Cmd { return m.editSettings() }},
 		{name: "config", desc: "open the settings folder in your editor", group: groupView, run: func(m *Model) tea.Cmd { return m.editConfigDir() }},
 		{name: "reload_config", desc: "reload settings", group: groupView, defaults: []string{"ctrl+r"}, run: func(m *Model) tea.Cmd { return m.reloadConfig() }},
@@ -157,7 +157,8 @@ func defineActions() []*action {
 	}
 }
 
-// shortHelpActions are shown in the footer.
+// shortHelpActions are shown in the footer, and open_note after edit when
+// the task under the cursor is linked to a note.
 var shortHelpActions = []string{"add", "edit", "toggle_done", "set_priority", "filter", "cycle_sort", "palette", "help", "quit"}
 
 func (m *Model) askArchive() {

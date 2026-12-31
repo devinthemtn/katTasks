@@ -277,6 +277,13 @@ button {
 .agitem.marked { background: var(--selected-bg); }
 .agitem:hover:not(.cur) { background: color-mix(in srgb, var(--cursor-bg) 70%, var(--bg)); }
 
+/* The ⇄ badge opens the linked note. */
+.notelink { cursor: pointer; }
+.notelink:hover { font-weight: bold; }
+
+/* The note: list in the task popup. */
+.noterows { max-height: 40vh; overflow-y: auto; }
+
 /* A /script's kat.choose list in the task popup. */
 .choicerow { padding: 0 1ch; border-radius: 0.3em; cursor: pointer; }
 .choicerow:hover:not(.sel) { background: color-mix(in srgb, var(--cursor-bg) 45%, transparent); }

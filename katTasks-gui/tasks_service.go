@@ -108,6 +108,14 @@ func (s *TasksService) ClickTask(index int, open, toggle bool) ui.Snapshot {
 	return s.h.ClickTask(index, open, toggle)
 }
 
+// OpenNote opens the katnotes note a task is linked to.
+func (s *TasksService) OpenNote(index int) ui.Snapshot {
+	if !s.ok() {
+		return ui.Snapshot{}
+	}
+	return s.h.OpenNote(index)
+}
+
 // ClickCalendarTask lists the calendar's day with the cursor on its task;
 // open also edits it.
 func (s *TasksService) ClickCalendarTask(index int, open bool) ui.Snapshot {

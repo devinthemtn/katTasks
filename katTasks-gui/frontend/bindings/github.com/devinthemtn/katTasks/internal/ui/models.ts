@@ -273,6 +273,17 @@ export interface Input {
      * Choice is the list a /script asked for with kat.choose, when it's open.
      */
     "choice": Choice | null;
+
+    /**
+     * Note is the note: list, when it's open.
+     */
+    "note": NotePicker | null;
+
+    /**
+     * NoteLine says which note the task will be linked to when it's saved,
+     * or why it can't be.
+     */
+    "noteLine": string;
 }
 
 /**
@@ -283,6 +294,33 @@ export interface InputWord {
     "start": number;
     "end": number;
     "kind": string;
+}
+
+/**
+ * NotePicker is the note: list of katnotes notes.
+ */
+export interface NotePicker {
+    "query": string;
+    "rows": NoteRow[] | null;
+
+    /**
+     * the highlighted row
+     */
+    "idx": number;
+
+    /**
+     * Message is shown when there are no rows; Failed if it's an error.
+     */
+    "message": string;
+    "failed": boolean;
+}
+
+/**
+ * NoteRow is one row of the note: list.
+ */
+export interface NoteRow {
+    "name": string;
+    "desc": string;
 }
 
 /**

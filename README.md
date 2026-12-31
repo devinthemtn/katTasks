@@ -229,7 +229,7 @@ keys one after the other, within 600 ms.
 | `toggle_line_numbers` | `L` | show task numbers |
 | `theme_picker` | `T` | pick a theme, previewing as you move |
 | `cycle_theme` | (none) | switch to the next theme |
-| `open_note` | (none; `:open_note`) | open the task's linked note in [katnotes](#katnotes): its terminal app here, katnotes-gui from katTasks-gui |
+| `open_note` | `o` | open the task's linked note in [katnotes](#katnotes): its terminal app here, katnotes-gui from katTasks-gui |
 | `palette` | `:` `ctrl+p` | fuzzy-search every action, and your saved searches |
 | `reload` | `r` | re-read todo.txt from disk |
 | `sync` | (none; `:sync`) | re-read todo.txt if another program changed it, keeping the cursor on its task (`files.watch` does this every few minutes) |
@@ -254,7 +254,7 @@ Keys are written like `ctrl+u`, `alt+x`, `shift+tab`, `enter`, `esc`, `space`,
 
 Adding (`a`) or editing a task opens a small box in the middle of the screen,
 with a reminder of the `(A)`, `+project`, `@context`, `due:`, `rep:`,
-`alarm:`, `at:` and `status:` / `progress:` syntax underneath. While typing a
+`alarm:`, `at:`, `note:` and `status:` / `progress:` syntax underneath. While typing a
 task, `tab` (or `enter`) completes `+project`, `@context`, `due:`, `rep:` and
 `at:` words; `↑↓` choose among the suggestions, and `←→` always move the
 cursor. After a plain word that only starts like one ("the sales rep"), `enter`
@@ -607,10 +607,17 @@ line carries two tags:
 - `:add_to_note` adds the task under the cursor to a note: pick one (or
   today's journal) from the list, typing to narrow it. katnotes writes the
   task into the note and the tags here, and the list reloads.
-- `:open_note` opens the linked note: the katnotes terminal app in place of
+- While adding or editing a task, type `note:` to choose its note without
+  leaving the box. Type to search the notes, or type a new title and pick
+  **Create "…"**; `↑↓` choose, `enter` picks and `esc` cancels. The choice is
+  shown under the line (type `note:` again to change it), and the note is
+  created and linked when you save the task, so cancelling leaves nothing
+  behind. A space right after `note:` closes the list and keeps the word.
+- `o` (`:open_note`) opens the linked note: the katnotes terminal app in place of
   katTasks (quit it to come back), or katnotes-gui from katTasks-gui, which
-  switches an open katnotes-gui window to the note.
-- Both run the programs set under `[katnotes]` in the settings (`katnotes`
+  switches an open katnotes-gui window to the note. In katTasks-gui you can
+  also click the `⇄`.
+- These run the programs set under `[katnotes]` in the settings (`katnotes`
   and `katnotes-gui` on your `$PATH` by default).
 
 Don't edit or remove the `kn:` and `note:` tags by hand. katnotes keeps the

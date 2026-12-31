@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/devinthemtn/katTasks/internal/config"
+	"github.com/devinthemtn/katTasks/internal/dates"
 	"github.com/devinthemtn/katTasks/internal/todo"
 )
 
@@ -55,7 +56,7 @@ func TestPending(t *testing.T) {
 	if !a.At.Equal(at(9, 30)) {
 		t.Errorf("at %v", a.At)
 	}
-	if title, body := a.Message(); title != "katTasks" || body != "9:30  Standup" {
+	if title, body := a.Message(dates.Format{}); title != "katTasks" || body != "9:30  Standup" {
 		t.Errorf("message %q %q", title, body)
 	}
 }
@@ -246,7 +247,7 @@ func TestCheckSendsTimedAlerts(t *testing.T) {
 	if s := sets[0]; s.Ring != 0 || s.Urgent || !s.Sound {
 		t.Errorf("should use the [alerts] settings: %+v", s)
 	}
-	if title, _ := got[0].Message(); title != "katTasks" {
+	if title, _ := got[0].Message(dates.Format{}); title != "katTasks" {
 		t.Errorf("title %q", title)
 	}
 	if f := got[0].Fires(30 * time.Minute); !f.Equal(at(7, 30)) {

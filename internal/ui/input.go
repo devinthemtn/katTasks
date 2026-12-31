@@ -9,6 +9,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
+	"github.com/devinthemtn/katTasks/internal/dates"
 	"github.com/devinthemtn/katTasks/internal/todo"
 )
 
@@ -37,6 +38,7 @@ func (m *Model) fitInput() {
 }
 
 func (m *Model) startInput(val string, cursor int) {
+	m.header = 0
 	m.fitInput()
 	m.input.SetValue(val)
 	if cursor < 0 {
@@ -55,6 +57,10 @@ func (m Model) updateInput(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	typingTask := m.mode == modeAdd || m.mode == modeEdit // not a search or a name
 	switch msg.String() {
 	case "esc":
+		if m.mode == modeDatePattern {
+			m.cancelDates()
+			return m, nil
+		}
 		if m.mode == modeFilter {
 			m.filter = ""
 			m.refresh(nil)
@@ -63,6 +69,10 @@ func (m Model) updateInput(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		m.input.Blur()
 		return m, nil
 	case "enter":
+		if m.mode == modeDatePattern {
+			m.submitDatePattern()
+			return m, nil
+		}
 		// Like tab while the list is showing; a /script word still runs
 		// and saves, below.
 		if _, w := m.wordAtCursor(); typingTask && len(m.sugg) > 0 && !m.isScriptSuggestion() && m.sugg[m.suggIdx] != w && (m.suggIdx > 0 || !plainWord(w)) {
@@ -117,9 +127,12 @@ func (m Model) updateInput(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		// don't get caught on every +project or due: word passed over.
 		m.sugg, m.suggIdx = nil, 0
 	}
-	if m.mode == modeFilter {
+	switch m.mode {
+	case modeFilter:
 		m.filter = m.input.Value()
 		m.refresh(nil)
+	case modeDatePattern:
+		m.previewDatePattern()
 	}
 	return m, cmd
 }
@@ -137,8 +150,18 @@ func (m *Model) savedStatus(msg string, old, t *todo.Task) {
 
 // timedWarning says why t's alert: or alarm: won't go off, if it's new (or
 // changed from old's) and it won't: turned off in the settings, or in the
-// past. "" when there's nothing to warn about.
+// past. It also says when a due: typed in a date format isn't a date. "" when there's nothing to warn about.
 func (m *Model) timedWarning(old, t *todo.Task, now time.Time) string {
+	if f := m.cfg.View.Dates; !f.IsDefault() {
+		v, ok := t.Tag("due")
+		was := ""
+		if old != nil {
+			was, _ = old.Tag("due")
+		}
+		if _, isDate := t.Due(); ok && !isDate && v != was {
+			return fmt.Sprintf("due:%s isn't a date (%s)", v, f.Name())
+		}
+	}
 	changed := func(get func(*todo.Task) (time.Time, bool)) (time.Time, bool) {
 		at, ok := get(t)
 		if !ok || t.Done {
@@ -201,7 +224,7 @@ func (m *Model) submitInput() {
 			m.setStatus("nothing added")
 			return
 		}
-		t := todo.NewTask(val, time.Now(), m.cfg.Tasks.AddCreationDate)
+		t := todo.NewTask(m.canonical(val), time.Now(), m.cfg.Tasks.AddCreationDate)
 		if m.mutate(func() { m.tasks = append(m.tasks, t) }) {
 			m.savedStatus("added", nil, t)
 		}
@@ -216,7 +239,7 @@ func (m *Model) submitInput() {
 			m.setStatus("edit cancelled (empty) — use d to delete")
 			return
 		}
-		nt := todo.Parse(val)
+		nt := todo.Parse(m.cfg.View.Dates.Canonical(val, m.header))
 		nt.Normalize(time.Now())
 		if nt.String() == t.String() {
 			return
@@ -291,7 +314,7 @@ func isAlertWord(w string) bool { return strings.HasPrefix(strings.ToLower(w), "
 
 // alertDesc explains an alert: suggestion, always a length of time: when
 // it goes off. Past today it gives the day too.
-func alertDesc(s string, now time.Time) string {
+func alertDesc(s string, now time.Time, f dates.Format) string {
 	d, ok := todo.ParseIn(s[len("alert:"):])
 	if !ok {
 		return ""
@@ -299,7 +322,7 @@ func alertDesc(s string, now time.Time) string {
 	at := now.Add(d).Round(time.Minute)
 	when := todo.ClockOf(at)
 	if todo.Midnight(at) != todo.Midnight(now) {
-		when = at.Format("Mon Jan 2 ") + when
+		when = at.Format("Mon ") + f.Show(at, "Jan 2") + " " + when
 	}
 	return "alert at " + when + ", " + untilText(now.Add(d), now)
 }
@@ -315,7 +338,7 @@ func (m *Model) suggDesc() string {
 	case m.isScriptSuggestion():
 		return m.scriptDesc(s)
 	case isAlertWord(s):
-		return alertDesc(s, time.Now())
+		return alertDesc(s, time.Now(), m.cfg.View.Dates)
 	}
 	return ""
 }

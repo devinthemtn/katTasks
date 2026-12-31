@@ -153,6 +153,7 @@ line_numbers = false         # L toggles; these are the numbers the commands use
 hide_keys = []               # key:value tags to hide from rows, e.g. ["uid"]
 start = "all"                # sidebar entry to open on: all | due | linked | notlinked | noproject | +project | @context | a saved search
 start_filter = ""            # search to open with, e.g. "project:any linked:none"; esc clears it
+date_format = ""             # how dates are shown and typed, e.g. "MM/DD/YYYY" (see "Date format")
 
 [clipboard]
 command = ""                 # also pipe copies to this, e.g. "wl-copy" or "clip.exe"
@@ -222,6 +223,7 @@ keys one after the other, within 600 ms.
 | `clear_filter` | `esc` | leave visual mode, then clear the search, then the sidebar filter |
 | `cycle_sort` | `s` | priority → due → created → file order |
 | `toggle_show_done` | `H` | hide / show completed tasks |
+| `date_format` | (none; `:date_format`) | pick how dates are shown and typed |
 | `calendar` | `c` | a month of due dates, in place of the list (see below) |
 | `agenda` | `w` | the list as one week, by day and time (see below) |
 | `toggle_line_numbers` | `L` | show task numbers |
@@ -325,6 +327,30 @@ read the file.
 In katTasks-gui the agenda is seven columns: each day's untimed tasks at the
 top, then its timed tasks placed down the day by time.
 
+## Date format
+
+`date_format` under `[view]` sets how dates are shown, typed, edited and
+searched. The `date_format` command (press `:`) picks one, previewing it as
+you move, and takes one of your own under **custom…**.
+
+| `date_format` | shown | typed |
+|---|---|---|
+| `""` (default) | Dec 31 | `due:2026-12-31` |
+| `"MM/DD/YYYY"` | 12/31/2026 | `due:12/31/2026` |
+| `"DD.MM.YYYY"` | 31.12.2026 | `due:31.12.2026` |
+| `"D MMM YYYY"` | 31 Dec 2026 | `due:31-Dec-2026` |
+| `"MMM D, YYYY"` | Dec 31, 2026 | `due:Dec-31-2026` |
+
+A format has a year (`YYYY` or `YY`), a month (`MMMM`, `MMM`, `MM` or `M`) and
+a day (`DD` or `D`), with spaces, `-`, `/`, `.` or `,` between them. A tag
+can't contain a space, so it's typed as `-`, and commas are left out. Leading
+zeros are optional when typing. `YYYY-MM-DD`, `fri`, `+3d` and the like always
+work too, and nearby dates still show as `today`, `Fri` or `overdue 3d`.
+
+The todo.txt file always has `YYYY-MM-DD`, so other todo.txt tools and
+katnotes can read it. Saved searches and scripts use `YYYY-MM-DD` too. The
+commands accept dates in your format, but print tasks as they are in the file.
+
 ## Search
 
 `/` filters as you type. A task has to match every term:
@@ -336,7 +362,7 @@ top, then its timed tasks placed down the day by time.
 | `+Work`, `@phone` | tasks with exactly that project / context |
 | `due:+1w` | due between today and a week from now (`due:1w` is the same) |
 | `due:-3d` | due in the last 3 days. Units: `d`, `b` (business days), `w`, `m`, `y` |
-| `due:today`, `due:tomorrow`, `due:2026-12-01` | due on that day |
+| `due:today`, `due:tomorrow`, `due:2026-12-01` | due on that day (or the date in your `date_format`) |
 | `due:overdue`, `due:none` | past due and not done / no due date |
 | `pri:A`, `pri:A-C`, `pri:none` | by priority |
 | `status:doing`, `status:any`, `status:none` | by `status:` tag |

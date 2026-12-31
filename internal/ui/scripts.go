@@ -96,7 +96,8 @@ func (m *Model) runInlineScriptWith(s script.Script, start, end int, answers []s
 	val := []rune(m.input.Value())
 	before, after := string(val[:start]), string(val[end:])
 	rest := strings.Join(strings.Fields(before+" "+after), " ")
-	env := m.scriptEnv(true, rest)
+	f := m.cfg.View.Dates
+	env := m.scriptEnv(true, f.Canonical(rest, m.header)) // scripts see dates as todo.txt has them
 	env.Answers = answers
 	res, err := script.Run(s, env)
 	if err != nil {
@@ -107,12 +108,12 @@ func (m *Model) runInlineScriptWith(s script.Script, start, end int, answers []s
 		m.openChoice(s, start, end, answers, res.Choice)
 		return false
 	}
-	out := strings.TrimSpace(strings.ReplaceAll(res.Output, "\n", " "))
+	out := f.Localize(strings.TrimSpace(strings.ReplaceAll(res.Output, "\n", " ")), 0)
 	var nv string
 	var cur int
 	if res.Replace != nil {
 		// The script rewrote the whole line; its return value goes on the end.
-		nv = *res.Replace
+		nv = f.Localize(*res.Replace, m.header)
 		if out != "" {
 			nv = strings.TrimSpace(nv + " " + out)
 		}

@@ -306,7 +306,7 @@
   const popupHelp: Seg[][] = [
     [{ text: '(A) ', style: 'key' }, { text: 'priority, at the start', style: 'dim' }],
     [{ text: '+project ', style: 'project' }, { text: '@context ', style: 'context' }, { text: 'key:value ', style: 'tag' }, { text: '{{highlight}}', style: 'highlight' }],
-    [{ text: 'due:', style: 'tag' }, { text: 'opens a calendar, or type today fri +3d 2026-12-01', style: 'dim' }],
+    [{ text: 'due:', style: 'tag' }, { text: 'opens a calendar, or type today fri +3d ', style: 'dim' }],
     [{ text: 'rep:', style: 'tag' }, { text: '1w 3d 5b 1m 1y · rep:+1w counts from due', style: 'dim' }],
     [{ text: 'alarm:', style: 'tag' }, { text: 'opens a date and time picker; rings like an alarm clock · or ', style: 'dim' }, { text: '/alert', style: 'tag' }, { text: ' for quick timers', style: 'dim' }],
     [{ text: 'alert:', style: 'tag' }, { text: '3h5m 20m 90 · one alert that long from now, short sound', style: 'dim' }],
@@ -404,6 +404,19 @@
             <div class="line dim">j/k preview · enter save · esc cancel</div>
             <div class="line dim">katTasks -make-theme NAME copies the current theme to edit</div>
           </div>
+        {:else if s.mode === 'dates' || s.mode === 'datepattern'}
+          <div class="pad">
+            <div class="line dim bold">DATE FORMAT</div>
+            <div class="line">&nbsp;</div>
+            {#each s.dates ?? [] as d, i}
+              <div class="line themerow pre" onclick={(e) => pick(i, e.detail >= 2)} role="button" tabindex="-1">
+                <span class:prompt={i === s.pickIdx}>{i === s.pickIdx ? '▌ ' : '  '}{d.name.padEnd(14)}</span><span class="dim">{'  ' + d.example}</span>
+              </div>
+            {/each}
+            <div class="line">&nbsp;</div>
+            <div class="line dim">j/k preview · enter save · esc cancel</div>
+            <div class="line dim">todo.txt itself always keeps YYYY-MM-DD</div>
+          </div>
         {:else if s.help}
           <div class="pad scroll" bind:this={helpEl} onclick={() => key('esc')} role="button" tabindex="-1">
             <div class="line"><span class="dim bold">KEYS</span><span class="dim">&nbsp;&nbsp;&nbsp;katTasks {s.version}</span></div>
@@ -451,7 +464,7 @@
 
     <!-- footer -->
     <div class="footer">
-      {#if (s.mode === 'filter' || s.mode === 'savename') && s.input}
+      {#if (s.mode === 'filter' || s.mode === 'savename' || s.mode === 'datepattern') && s.input}
         <div class="line"><span class="prompt">&nbsp;{s.input.label} ›&nbsp;</span><span class="input grow" use:followCaret onclick={clickInput} role="textbox" tabindex="-1">{caret(s.input.value, s.input.pos).before}<span class="caret">{caret(s.input.value, s.input.pos).at}</span>{caret(s.input.value, s.input.pos).after}</span></div>
         <div class="line">
           {#if s.input.sugg?.length}
@@ -578,7 +591,7 @@
               <span class="dim">&nbsp;<span class="bold">↑↓</span> choose · {#if c.typedHint}<span class="bold">0–9</span> types {c.typedHint} · first letter picks{:else}<span class="bold">1–{c.options?.length ?? 0}</span> or first letter picks{/if}</span>
             </div>
           {:else}
-            {#each popupHelp as l}<div class="line"><Text segs={l} /></div>{/each}
+            {#each popupHelp as l}<div class="line"><Text segs={l[0].text === 'due:' ? [...l, { text: s.dateExample, style: 'dim' }] : l} /></div>{/each}
             <div class="line">&nbsp;</div>
             <div class="line btnline">{@render popupButtons()}</div>
           {/if}

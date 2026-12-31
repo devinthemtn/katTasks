@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/devinthemtn/katTasks/internal/dates"
 	"github.com/devinthemtn/katTasks/internal/query"
 	"github.com/devinthemtn/katTasks/internal/todo"
 )
@@ -131,7 +132,7 @@ func TestDueLabel(t *testing.T) {
 		{"2027-01-02", "2027-01-02", DueLater},
 	} {
 		d, _ := time.ParseInLocation(todo.DateLayout, c.date, time.Local)
-		if l, k := DueLabel(d, now); l != c.label || k != c.kind {
+		if l, k := DueLabel(d, now, dates.Format{}); l != c.label || k != c.kind {
 			t.Errorf("DueLabel(%s) = %q %s, want %q %s", c.date, l, k, c.label, c.kind)
 		}
 	}

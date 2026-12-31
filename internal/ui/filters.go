@@ -10,9 +10,10 @@ import (
 )
 
 // currentQuery is what "save search" saves: the / filter, or the sidebar's
-// project or context if there is no filter.
+// project or context if there is no filter. Its dates are YYYY-MM-DD, so
+// changing the date format doesn't break it.
 func (m *Model) currentQuery() string {
-	return listview.CurrentQuery(m.currentEntry(), m.filter, m.cfg.Filters)
+	return listview.CurrentQuery(m.currentEntry(), m.canonical(m.filter), m.cfg.Filters)
 }
 
 // startSaveFilter asks for a name for the current search.
@@ -43,7 +44,7 @@ func (m *Model) saveFilter(name string) {
 	m.filter = ""
 	m.refresh(nil)
 	m.selectSaved(name)
-	m.setStatus("saved search %q = %q", name, q)
+	m.setStatus("saved search %q = %q", name, m.localize(q))
 }
 
 // selectSaved shows the named saved search, or the first one if name is "".
@@ -75,7 +76,7 @@ func (m *Model) savedFilterItems() []paletteItem {
 	for _, n := range m.cfg.FilterNames() {
 		name := n
 		items = append(items, paletteItem{
-			name: "filter: " + name, desc: m.cfg.Filters[name],
+			name: "filter: " + name, desc: m.localize(m.cfg.Filters[name]),
 			run: func(m *Model) tea.Cmd { m.selectSaved(name); return nil },
 		})
 	}

@@ -8,6 +8,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
+	"github.com/devinthemtn/katTasks/internal/dates"
 	"github.com/devinthemtn/katTasks/internal/listview"
 	"github.com/devinthemtn/katTasks/internal/todo"
 )
@@ -155,9 +156,11 @@ func (m Model) agendaLines() []agendaLine {
 	return out
 }
 
-func weekTitle(start time.Time) string {
+func weekTitle(start time.Time, f dates.Format) string {
 	end := start.AddDate(0, 0, 6)
 	switch {
+	case !f.IsDefault():
+		return f.Show(start, "") + " – " + f.Show(end, "")
 	case start.Year() != end.Year():
 		return start.Format("Jan 2, 2006") + " – " + end.Format("Jan 2, 2006")
 	case start.Month() != end.Month():
@@ -169,7 +172,7 @@ func weekTitle(start time.Time) string {
 func (m Model) viewAgenda(w, h int) string {
 	start := weekStart(m.calDay)
 	today := listview.Today(time.Now())
-	title := m.st.prompt.Render("‹ " + weekTitle(start) + " ›")
+	title := m.st.prompt.Render("‹ " + weekTitle(start, m.cfg.View.Dates) + " ›")
 	right := m.st.faint.Render(plural(len(m.visible), "task"))
 	head := title + strings.Repeat(" ", max(w-widthOf(title)-widthOf(right), 1)) + right
 
@@ -197,7 +200,7 @@ func (m Model) viewAgenda(w, h int) string {
 		switch {
 		case l.head:
 			st := m.st.header
-			label := l.day.Format("Mon Jan 2")
+			label := l.day.Format("Mon ") + m.cfg.View.Dates.Show(l.day, "Jan 2")
 			switch {
 			case l.day.Equal(today):
 				st, label = m.st.today, label+" · today"
@@ -255,7 +258,7 @@ type AgendaItem struct {
 func (m Model) agendaSnapshot() *Agenda {
 	start := weekStart(m.calDay)
 	today := listview.Today(time.Now())
-	a := &Agenda{Title: weekTitle(start), Count: len(m.visible), FromHour: 7, ToHour: 21}
+	a := &Agenda{Title: weekTitle(start, m.cfg.View.Dates), Count: len(m.visible), FromHour: 7, ToHour: 21}
 	hide, now := m.hiddenKeys(), time.Now()
 	byDay := map[string]*AgendaDay{}
 	for d := range 7 {

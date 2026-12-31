@@ -204,6 +204,21 @@ export interface Colors {
 }
 
 /**
+ * DateRow is one format in the date format picker.
+ */
+export interface DateRow {
+    /**
+     * the pattern, "default" or "custom…"
+     */
+    "name": string;
+
+    /**
+     * today in it
+     */
+    "example": string;
+}
+
+/**
  * HelpCol is a column of the help screen.
  */
 export interface HelpCol {
@@ -329,7 +344,7 @@ export interface Snapshot {
     "seq": number;
 
     /**
-     * normal, add, edit, filter, priority, confirm, theme, palette, savename
+     * normal, add, edit, filter, priority, confirm, theme, palette, savename, dates, datepattern
      */
     "mode": string;
 
@@ -433,6 +448,11 @@ export interface Snapshot {
      */
     "themes": ThemeRow[] | null;
     "pickIdx": number;
+
+    /**
+     * in dates and datepattern mode; PickIdx is the cursor
+     */
+    "dates": DateRow[] | null;
     "theme": string;
     "colors": Colors;
 
@@ -450,6 +470,11 @@ export interface Snapshot {
      * gui.check_updates
      */
     "checkUpdates": boolean;
+
+    /**
+     * a date as it can be typed after due:
+     */
+    "dateExample": string;
 }
 
 /**

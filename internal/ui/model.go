@@ -10,6 +10,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 
 	"github.com/devinthemtn/katTasks/internal/config"
+	"github.com/devinthemtn/katTasks/internal/dates"
 	"github.com/devinthemtn/katTasks/internal/listview"
 	"github.com/devinthemtn/katTasks/internal/query"
 	"github.com/devinthemtn/katTasks/internal/script"
@@ -36,6 +37,8 @@ const (
 	modeTheme
 	modePalette
 	modeSaveName
+	modeDates       // the date format picker
+	modeDatePattern // typing a format of your own
 )
 
 var sortModes = config.SortModes
@@ -84,6 +87,7 @@ type Model struct {
 
 	input     textinput.Model
 	editing   *todo.Task
+	header    int // the dates the edited line starts with; see dates.Localize
 	sugg      []string
 	pick      *alarmPick    // the alarm: date and time picker, over the task popup
 	choice    *scriptChoice // a script's kat.choose list, over the task popup
@@ -98,13 +102,16 @@ type Model struct {
 
 	st       styles
 	themes   []theme.Theme
-	theme    string          // name of the theme in use
-	pickIdx  int             // theme picker cursor
-	pickPrev string          // theme to restore if the picker is cancelled
-	scripts  []script.Script // Lua scripts in the scripts folder
-	palItems []paletteItem
-	palShown []int // indexes into palItems that match the query, best first
-	palIdx   int
+	theme    string // name of the theme in use
+	pickIdx  int    // theme picker cursor
+	pickPrev string // theme to restore if the picker is cancelled
+	// datePrev and filterPrev are restored if the date picker is cancelled.
+	datePrev   dates.Format
+	filterPrev string
+	scripts    []script.Script // Lua scripts in the scripts folder
+	palItems   []paletteItem
+	palShown   []int // indexes into palItems that match the query, best first
+	palIdx     int
 	// palPrompt and palEmpty replace ": " and "no matching command" when
 	// the palette picks something else, such as add_to_note's note.
 	palPrompt, palEmpty string
@@ -156,7 +163,7 @@ func New(cfg config.Config, opts Options) (Model, error) {
 // applyStart opens on view.start's sidebar entry and view.start_filter's
 // search. Only at startup: a Ctrl-r reload keeps what is shown.
 func (m *Model) applyStart() {
-	m.filter = m.cfg.View.StartFilter
+	m.filter = m.localize(m.cfg.View.StartFilter)
 	i, ok := listview.FindStart(m.side, m.cfg.View.Start)
 	if !ok {
 		m.setError("view.start = %q: no such sidebar entry — showing all tasks", m.cfg.View.Start)
@@ -174,6 +181,7 @@ func (m *Model) applyConfig(cfg config.Config) []error {
 	if m.opts.TodoFile != "" {
 		cfg.SetTodo(m.opts.TodoFile)
 	}
+	m.filter = cfg.View.Dates.Localize(m.canonical(m.filter), 0) // the format may have changed
 	m.cfg = cfg
 	for i, s := range sortModes {
 		if s == cfg.View.Sort {
@@ -286,7 +294,7 @@ func (m *Model) refresh(keep *todo.Task) {
 	}
 	m.buildSidebar()
 
-	m.q = query.Parse(m.filter)
+	m.q = query.Parse(m.canonical(m.filter))
 	m.visible = listview.Visible(m.tasks, m.currentEntry(), m.q, m.hideDone, sortModes[m.sortIdx], time.Now())
 	if m.agenda {
 		m.agendaFilter()

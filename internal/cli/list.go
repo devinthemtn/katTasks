@@ -12,8 +12,13 @@ import (
 	"github.com/devinthemtn/katTasks/internal/todo"
 )
 
+// query reads a search, whose dates may be in view.date_format.
+func (c *ctx) query(args []string) query.Query {
+	return query.Parse(c.Cfg.View.Dates.Canonical(strings.Join(args, " "), 0))
+}
+
 func (c *ctx) matching(args []string) []numbered {
-	q := query.Parse(strings.Join(args, " "))
+	q := c.query(args)
 	now := c.Now()
 	var out []numbered
 	for i, t := range c.tasks {
@@ -34,7 +39,7 @@ func cmdListAll(c *ctx, args []string) error {
 	if err != nil {
 		return err
 	}
-	q := query.Parse(strings.Join(args, " "))
+	q := c.query(args)
 	now := c.Now()
 	for _, t := range done {
 		if q.Match(t, now) {

@@ -18,6 +18,7 @@ import (
 	"github.com/BurntSushi/toml"
 
 	"github.com/devinthemtn/katTasks/internal/atomicfile"
+	"github.com/devinthemtn/katTasks/internal/dates"
 	"github.com/devinthemtn/katTasks/internal/todo"
 )
 
@@ -64,6 +65,10 @@ type Config struct {
 		HideKeys      []string `toml:"hide_keys"`
 		Start         string   `toml:"start"`
 		StartFilter   string   `toml:"start_filter"`
+		DateFormat    string   `toml:"date_format"`
+
+		// Dates is DateFormat parsed.
+		Dates dates.Format `toml:"-"`
 	} `toml:"view"`
 	Clipboard struct {
 		Command string `toml:"command"`
@@ -298,7 +303,18 @@ func (c *Config) normalize() []error {
 	if c.View.Start == "" {
 		c.View.Start = "all"
 	}
-	c.View.StartFilter = strings.TrimSpace(c.View.StartFilter)
+	c.View.DateFormat = strings.TrimSpace(c.View.DateFormat)
+	if f, err := dates.New(c.View.DateFormat); err != nil {
+		bad("view.date_format", fmt.Sprintf("%q", c.View.DateFormat), err.Error())
+		c.View.DateFormat, c.View.Dates = "", dates.Format{}
+	} else {
+		c.View.Dates = f
+	}
+	// Searches are kept with YYYY-MM-DD dates, whatever the format.
+	c.View.StartFilter = c.View.Dates.Canonical(strings.TrimSpace(c.View.StartFilter), 0)
+	for n, q := range c.Filters {
+		c.Filters[n] = c.View.Dates.Canonical(q, 0)
+	}
 	for i, k := range c.View.HideKeys {
 		c.View.HideKeys[i] = strings.ToLower(strings.TrimSpace(k))
 	}

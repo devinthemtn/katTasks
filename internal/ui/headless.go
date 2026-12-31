@@ -243,7 +243,7 @@ func (h *Headless) Run(name string) Snapshot {
 }
 
 // Pick chooses row index of the open list: a command palette entry, a
-// theme, a completion, a calendar day, an alarm picker day or an option of
+// theme, a date format, a completion, a calendar day, an alarm picker day or an option of
 // a script's kat.choose list. With commit it also runs, saves,
 // accepts or opens it.
 func (h *Headless) Pick(index int, commit bool) Snapshot {
@@ -254,6 +254,8 @@ func (h *Headless) Pick(index int, commit bool) Snapshot {
 		case m.mode == modeTheme && index >= 0 && index < len(m.themes):
 			m.pickIdx = index
 			m.useTheme(m.themes[index].Name)
+		case m.mode == modeDates && index >= 0 && index < len(m.dateRows()):
+			m.previewDates(index)
 		case (m.mode == modeAdd || m.mode == modeEdit) && m.choice != nil:
 			if index >= 0 && index < len(m.choice.options) {
 				m.choice.idx = index // a /script's kat.choose list; commit picks it

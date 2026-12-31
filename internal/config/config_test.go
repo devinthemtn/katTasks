@@ -319,3 +319,14 @@ func TestParseWatch(t *testing.T) {
 		}
 	}
 }
+
+func TestDateFormat(t *testing.T) {
+	c, errs := Parse("[view]\ndate_format = \"MM/DD/YYYY\"\nstart_filter = \"due:12/31/2026\"\n[filters]\nx = \"-due:1/2/2027\"\n")
+	if len(errs) != 0 || c.View.Dates.Pattern() != "MM/DD/YYYY" || c.View.StartFilter != "due:2026-12-31" || c.Filters["x"] != "-due:2027-01-02" {
+		t.Errorf("%+v %v %v", c.View, c.Filters, errs)
+	}
+	c, errs = Parse("[view]\ndate_format = \"mm/dd\"\n")
+	if len(errs) != 1 || !strings.Contains(errs[0].Error(), "view.date_format") || !c.View.Dates.IsDefault() || c.View.DateFormat != "" {
+		t.Errorf("bad format: %+v %v", c.View, errs)
+	}
+}

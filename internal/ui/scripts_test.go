@@ -12,6 +12,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/devinthemtn/katTasks/internal/config"
+	"github.com/devinthemtn/katTasks/internal/dates"
 	"github.com/devinthemtn/katTasks/internal/listview"
 	"github.com/devinthemtn/katTasks/internal/todo"
 )
@@ -228,7 +229,7 @@ func TestAlertReviewFixes(t *testing.T) {
 		t.Errorf("all the lengths should fit the list: %v", got)
 	}
 	now := time.Date(2026, 12, 9, 23, 0, 0, 0, time.Local)
-	if d := alertDesc("alert:2h", now); d != "alert at Thu Dec 10 1:00, in 2h 0m" {
+	if d := alertDesc("alert:2h", now, dates.Format{}); d != "alert at Thu Dec 10 1:00, in 2h 0m" {
 		t.Errorf("past midnight: %q", d)
 	}
 
@@ -304,7 +305,7 @@ func TestPassedAlarmStandsOut(t *testing.T) {
 	now := time.Now()
 	for _, line := range []string{"Tea alert:2020-01-01T0700", "Wake alarm:2020-01-01T0700"} {
 		task := todo.Parse(line)
-		label, past := listview.AlarmLabel(task, now)
+		label, past := listview.AlarmLabel(task, now, dates.Format{})
 		if !past {
 			t.Fatalf("%q should be past", line)
 		}

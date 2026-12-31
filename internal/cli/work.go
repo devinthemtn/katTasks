@@ -158,7 +158,7 @@ func (c *ctx) target(args []string, read func([]string) (int, bool)) (t *todo.Ta
 	if !ok || used >= len(args) {
 		return nil, 0, nil, false, c.bad("give a task number, or when and then the new task's text")
 	}
-	t = todo.NewTask(strings.Join(args[used:], " "), c.Now(), c.Cfg.Tasks.AddCreationDate)
+	t = todo.NewTask(c.typed(args[used:]), c.Now(), c.Cfg.Tasks.AddCreationDate)
 	c.tasks = append(c.tasks, t)
 	return t, len(c.tasks), args[:used], true, nil
 }
@@ -240,7 +240,7 @@ func cmdAlarm(c *ctx, args []string) error {
 		return c.bad("%q isn't a date and time; try +5m, tomorrow 6:30, fri 7am or 2026-12-01 0730", strings.Join(when, " "))
 	}
 	t.SetTag("alarm", todo.FormatAlarm(at))
-	msg := fmt.Sprintf("%d alarm %s.", n, at.Format("Mon Jan 2 ")+todo.ClockOf(at))
+	msg := fmt.Sprintf("%d alarm %s.", n, at.Format("Mon ")+c.Cfg.View.Dates.Show(at, "Jan 2")+" "+todo.ClockOf(at))
 	if at.Before(c.Now().Add(-time.Minute)) {
 		msg += " That's in the past, so it won't ring."
 	}
@@ -263,7 +263,7 @@ func (c *ctx) saveAdded(msg string, t *todo.Task, n int, added bool) error {
 }
 
 // alarmTime reads when an alarm rings: from now (+5m, +1h30m, in 2h), an
-// alarm: value, a date (YYYY-MM-DD, today, tomorrow, mon..sun, +3d) and a
+// alarm: value, a date (YYYY-MM-DD, view.date_format, today, tomorrow, mon..sun, +3d) and a
 // time, just a time (the next one), or just a date (at
 // alarms.default_time). In +5m, m is minutes; +3d is days.
 func (c *ctx) alarmTime(args []string) (time.Time, bool) {
@@ -272,12 +272,12 @@ func (c *ctx) alarmTime(args []string) (time.Time, bool) {
 		return now.Add(d).Round(time.Minute), true
 	}
 	if len(args) == 1 {
-		if a, ok := todo.ParseAlarm(args[0]); ok {
+		if a, ok := c.Cfg.View.Dates.ParseAlarm(args[0]); ok {
 			return a, true
 		}
 	}
 	date := func(s string) (time.Time, bool) {
-		if d, err := time.ParseInLocation(todo.DateLayout, s, time.Local); err == nil {
+		if d, ok := c.Cfg.View.Dates.ParseTag(s); ok {
 			return d, true
 		}
 		if _, err := time.ParseDuration(strings.TrimPrefix(s, "+")); err == nil {
@@ -361,7 +361,7 @@ func cmdAlerts(c *ctx, args []string) error {
 		if a.Alarm {
 			kind = "alarm"
 		}
-		fmt.Fprintf(c.Out, "%s %5s  %s  %d %s\n", fires(a).Format("Mon Jan 2"), todo.ClockOf(fires(a)), kind, c.index(a.Task), a.Task)
+		fmt.Fprintf(c.Out, "%s %5s  %s  %d %s\n", fires(a).Format("Mon ")+c.Cfg.View.Dates.Show(fires(a), "Jan 2"), todo.ClockOf(fires(a)), kind, c.index(a.Task), a.Task)
 	}
 	var off []string
 	if !c.Cfg.Alerts.Enabled {

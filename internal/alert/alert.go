@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"github.com/devinthemtn/katTasks/internal/config"
+	"github.com/devinthemtn/katTasks/internal/dates"
 	"github.com/devinthemtn/katTasks/internal/listview"
 	"github.com/devinthemtn/katTasks/internal/todo"
 )
@@ -47,10 +48,10 @@ func (a Alert) Fires(lead time.Duration) time.Time {
 	return a.At.Add(-lead)
 }
 
-// Message is the notification's title and body.
-func (a Alert) Message() (title, body string) {
+// Message is the notification's title and body, with an alarm's date in f.
+func (a Alert) Message(f dates.Format) (title, body string) {
 	if a.Alarm {
-		return "⏰ katTasks alarm", a.At.Format("Mon Jan 2 ") + todo.ClockOf(a.At) + "  " + a.Text
+		return "⏰ katTasks alarm", a.At.Format("Mon ") + f.Show(a.At, "Jan 2") + " " + todo.ClockOf(a.At) + "  " + a.Text
 	}
 	return "katTasks", todo.ClockOf(a.At) + "  " + a.Text
 }
@@ -65,17 +66,19 @@ type Settings struct {
 	Ring time.Duration
 	// Urgent asks the desktop to keep the notification up (alarms).
 	Urgent bool
+
+	Dates dates.Format // view.date_format
 }
 
 // SettingsOf reads the [alerts] settings.
 func SettingsOf(c config.Config) Settings {
-	return Settings{Popup: c.Alerts.Popup, Sound: c.Alerts.Sound, SoundFile: c.Alerts.SoundFile}
+	return Settings{Popup: c.Alerts.Popup, Sound: c.Alerts.Sound, SoundFile: c.Alerts.SoundFile, Dates: c.View.Dates}
 }
 
 // AlarmSettingsOf reads the [alarms] settings. Without a sound_file it
 // rings with the built-in alarm.
 func AlarmSettingsOf(c config.Config) (Settings, error) {
-	s := Settings{Popup: c.Alarms.Popup, Sound: true, SoundFile: c.Alarms.SoundFile, Ring: c.Alarms.RingTime, Urgent: true}
+	s := Settings{Popup: c.Alarms.Popup, Sound: true, SoundFile: c.Alarms.SoundFile, Ring: c.Alarms.RingTime, Urgent: true, Dates: c.View.Dates}
 	if s.SoundFile == "" {
 		f, err := alarmSoundFile()
 		if err != nil {

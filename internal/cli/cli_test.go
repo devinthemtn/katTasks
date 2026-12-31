@@ -321,3 +321,30 @@ func TestAddWarnsAlertsOff(t *testing.T) {
 		t.Errorf("no alert: on the task: %q", out)
 	}
 }
+
+func TestDateFormat(t *testing.T) {
+	f := newFixture(t, "Old due:2026-12-01")
+	var errs []error
+	f.cfg, errs = config.Parse("[view]\ndate_format = \"MM/DD/YYYY\"\n[tasks]\nadd_creation_date = false\n")
+	if len(errs) > 0 {
+		t.Fatal(errs)
+	}
+	f.cfg.SetTodo(f.todo)
+	if out := f.ok("add", "Pay due:12/31/2026"); !strings.Contains(out, "2 Pay due:2026-12-31") {
+		t.Errorf("add:\n%s", out)
+	}
+	for _, q := range []string{"due:12/31/2026", "due:2026-12-31"} {
+		if out := f.ok("ls", q); !strings.HasPrefix(out, "2 Pay") || !strings.Contains(out, "1 of 2") {
+			t.Errorf("ls %s:\n%s", q, out)
+		}
+	}
+	if out := f.ok("alarm", "1", "12/1/2026", "0730"); !strings.Contains(out, "alarm:2026-12-01T0730") || !strings.Contains(out, "alarm Tue 12/01/2026 7:30") {
+		t.Errorf("alarm:\n%s", out)
+	}
+	f.ok("append", "1", "t:11/20/2026")
+	f.ok("del", "2", "due:12/31/2026")
+	f.ok("replace", "2", "Paid due:1/2/2027")
+	if want := "Old due:2026-12-01 alarm:2026-12-01T0730 t:2026-11-20\nPaid due:2027-01-02\n"; f.file() != want {
+		t.Errorf("file:\n%s\nwant:\n%s", f.file(), want)
+	}
+}

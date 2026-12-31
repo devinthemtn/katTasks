@@ -11,6 +11,7 @@ export type {
     CalendarItem,
     Choice,
     Colors,
+    DateRow,
     HelpCol,
     HelpRow,
     Input,

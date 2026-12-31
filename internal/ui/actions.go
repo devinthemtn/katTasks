@@ -5,6 +5,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
+	"github.com/devinthemtn/katTasks/internal/dates"
 	"github.com/devinthemtn/katTasks/internal/todo"
 )
 
@@ -66,7 +67,9 @@ func defineActions() []*action {
 			}
 			if t := m.selected(); t != nil {
 				m.mode, m.editing = modeEdit, t
-				m.startInput(t.String(), -1)
+				n := dates.HeaderDates(t)
+				m.startInput(m.cfg.View.Dates.Localize(t.String(), n), -1)
+				m.header = n
 			}
 			return nil
 		}},
@@ -132,6 +135,7 @@ func defineActions() []*action {
 		{name: "toggle_line_numbers", desc: "line numbers", group: groupView, defaults: []string{"L"}, run: func(m *Model) tea.Cmd { m.lineNums = !m.lineNums; return nil }},
 		{name: "theme_picker", desc: "pick theme", group: groupView, defaults: []string{"T"}, run: func(m *Model) tea.Cmd { m.openThemePicker(); return nil }},
 		{name: "cycle_theme", desc: "next theme", group: groupView, run: func(m *Model) tea.Cmd { m.cycleTheme(); return nil }},
+		{name: "date_format", desc: "pick date format", group: groupView, run: func(m *Model) tea.Cmd { m.openDatePicker(); return nil }},
 		{name: "reload", desc: "reload todo.txt", group: groupView, defaults: []string{"r"}, run: func(m *Model) tea.Cmd {
 			if err := m.load(); err != nil {
 				m.setError("reload failed: %v", err)

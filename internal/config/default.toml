@@ -45,6 +45,13 @@ start = "all"
 # A search to start with, as if typed after / (esc clears it), e.g. "+Work",
 # "project:any", "linked:none -@waiting". Empty starts with none.
 start_filter = ""
+# How dates are shown, typed and searched, e.g. "MM/DD/YYYY", "DD.MM.YYYY",
+# "D MMM YYYY". Parts: YYYY YY, MMMM MMM MM M (December, Dec, 12), DD D, with
+# space - / . or , between them. In a tag a space is typed as -, such as
+# due:31-Dec-2026. YYYY-MM-DD can always be typed too, and is what todo.txt
+# itself always has. Empty shows "Dec 31" and types YYYY-MM-DD. The
+# date_format command (press :) picks one.
+date_format = ""
 
 [clipboard]
 # Command that also receives copied text on stdin, e.g. "wl-copy", "xclip

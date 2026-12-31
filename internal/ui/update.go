@@ -42,7 +42,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if msg.String() == "ctrl+c" {
 			return m, tea.Quit
 		}
-		typing := m.mode == modeAdd || m.mode == modeEdit || m.mode == modeFilter || m.mode == modePalette || m.mode == modeSaveName
+		typing := m.mode == modeAdd || m.mode == modeEdit || m.mode == modeFilter || m.mode == modePalette || m.mode == modeSaveName || m.mode == modeDatePattern
 		// Keys typed quickly can arrive as one multi-rune message; outside
 		// text entry handle them one at a time, so e.g. "pB" sets priority B.
 		if !typing && msg.Type == tea.KeyRunes && len(msg.Runes) > 1 && !msg.Paste {
@@ -68,7 +68,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				return m, nil
 			}
 			return m.updateInput(msg)
-		case modeFilter, modeSaveName:
+		case modeFilter, modeSaveName, modeDatePattern:
 			return m.updateInput(msg)
 		case modePalette:
 			return m.updatePalette(msg)
@@ -77,6 +77,9 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, nil
 		case modeTheme:
 			m.updateThemePicker(msg)
+			return m, nil
+		case modeDates:
+			m.updateDatePicker(msg)
 			return m, nil
 		case modeConfirm:
 			m.updateConfirm(msg)

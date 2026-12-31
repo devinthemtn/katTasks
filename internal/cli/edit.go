@@ -10,8 +10,14 @@ import (
 	"github.com/devinthemtn/katTasks/internal/todo"
 )
 
+// typed is task text from the command line, with dates in view.date_format
+// made the YYYY-MM-DD that todo.txt has.
+func (c *ctx) typed(args []string) string {
+	return c.Cfg.View.Dates.Canonical(strings.TrimSpace(strings.Join(args, " ")), 0)
+}
+
 func cmdAdd(c *ctx, args []string) error {
-	text := strings.TrimSpace(strings.Join(args, " "))
+	text := c.typed(args)
 	if text == "" {
 		return c.bad("nothing to add")
 	}
@@ -32,7 +38,7 @@ func textArg(c *ctx, args []string) (*todo.Task, int, string, error) {
 		return nil, 0, "", c.bad("need a task number and text")
 	}
 	t, n, err := c.num(args[0])
-	return t, n, strings.TrimSpace(strings.Join(args[1:], " ")), err
+	return t, n, c.typed(args[1:]), err
 }
 
 func cmdAppend(c *ctx, args []string) error {
@@ -200,6 +206,9 @@ func cmdDel(c *ctx, args []string) error {
 	if term != "" {
 		// Remove just TERM from the task.
 		before := t.Text
+		if !strings.Contains(before, term) {
+			term = c.typed(args[1:]) // due:12/31/2026, for the file's due:2026-12-31
+		}
 		words := strings.Fields(t.Text)
 		var keep []string
 		for _, w := range words {

@@ -140,17 +140,17 @@ func addMonths(d time.Time, n int) time.Time {
 // cursor on sel if given.
 func (m *Model) showDay(sel *todo.Task) {
 	m.calendar = false
-	date := "due:" + m.calDay.Format(todo.DateLayout)
+	date := m.dueTag(m.calDay)
 	m.filter = strings.TrimSpace(date + " " + m.filter)
 	m.cursor, m.offset = 0, 0
 	m.refresh(sel)
-	m.setStatus("tasks due %s — esc to clear", m.calDay.Format("Mon Jan 2"))
+	m.setStatus("tasks due %s — esc to clear", m.calDay.Format("Mon ")+m.cfg.View.Dates.Show(m.calDay, "Jan 2"))
 }
 
 // calendarAdd adds a task due on the chosen day.
 func (m *Model) calendarAdd() {
 	m.startAdd()
-	due := "due:" + m.calDay.Format(todo.DateLayout)
+	due := m.dueTag(m.calDay)
 	val := strings.TrimSpace(m.input.Value())
 	if val == "" {
 		m.startInput(" "+due, 0)
@@ -189,7 +189,7 @@ func (m Model) viewCalendar(w, h int) string {
 	}
 
 	sel := cm.days[cm.selected]
-	lines = append(lines, "", m.st.header.Render(sel.date.Format("Monday, January 2"))+
+	lines = append(lines, "", m.st.header.Render(sel.date.Format("Monday, ")+m.cfg.View.Dates.Show(sel.date, "January 2"))+
 		m.st.faint.Render(" · "+plural(len(sel.tasks), "task")))
 	room := h - len(lines)
 	now := time.Now()
@@ -298,7 +298,7 @@ func (m Model) calendarSnapshot() *Calendar {
 		c.Days = append(c.Days, cd)
 	}
 	sel := cm.days[cm.selected]
-	c.DayTitle = sel.date.Format("Monday, January 2")
+	c.DayTitle = sel.date.Format("Monday, ") + m.cfg.View.Dates.Show(sel.date, "January 2")
 	hide, now := m.hiddenKeys(), time.Now()
 	for i, t := range sel.tasks {
 		r := m.taskRow(t, hide, now)

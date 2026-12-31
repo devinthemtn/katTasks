@@ -13,7 +13,7 @@ import (
 // s.Sound. It returns once the sound has played. A part that fails doesn't
 // stop the other.
 func Send(a Alert, s Settings) error {
-	title, body := a.Message()
+	title, body := a.Message(s.Dates)
 	return send(title, body, s)
 }
 

@@ -9,6 +9,7 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 
+	"github.com/devinthemtn/katTasks/internal/dates"
 	"github.com/devinthemtn/katTasks/internal/listview"
 	"github.com/devinthemtn/katTasks/internal/todo"
 )
@@ -92,6 +93,8 @@ func (m Model) viewBody() string {
 		main = lipgloss.NewStyle().Padding(0, 1).Render(m.viewPalette(lw-4, inner))
 	} else if m.mode == modeTheme {
 		main = lipgloss.NewStyle().Padding(0, 1).Render(m.viewThemePicker())
+	} else if m.mode == modeDates || m.mode == modeDatePattern {
+		main = lipgloss.NewStyle().Padding(0, 1).Render(m.viewDatePicker())
 	} else if m.showHelp {
 		main = lipgloss.NewStyle().Padding(0, 1).Render(m.viewHelp(lw-4, inner))
 	} else if m.agenda {
@@ -137,7 +140,7 @@ var (
 // helpLines is the whole help screen, w cells wide, one line each.
 func (m Model) helpLines(w int) []string {
 	section := func(title string, lines []string) string {
-		return m.st.header.Render(title) + "\n\n" + m.st.faint.Render(strings.Join(lines, "\n"))
+		return m.st.header.Render(title) + "\n\n" + m.st.faint.Render(strings.Join(m.helpDates(lines), "\n"))
 	}
 	s := m.st.header.Render("KEYS") + m.st.faint.Render("   katTasks "+m.opts.Version) + "\n\n" + m.fullHelp(w) +
 		"\n\n" + section("WHILE TYPING", typingHelp) + "\n\n" + section("TAGS & SEARCH", tagsHelp)
@@ -254,7 +257,7 @@ type row struct {
 // (unless the cursor or a mark is there) and its last.
 func (m Model) renderTask(t *todo.Task, r row, w int, now time.Time) string {
 	on := m.rowStyle(r)
-	_, r.gone = listview.AlarmLabel(t, now)
+	_, r.gone = listview.AlarmLabel(t, now, m.cfg.View.Dates)
 	prefix := m.taskPrefix(t, r, on)
 	badge := m.taskBadges(t, r, now, on)
 	text := m.taskWords(t, r, on)
@@ -324,7 +327,7 @@ func (m Model) taskBadges(t *todo.Task, r row, now time.Time, on func(lipgloss.S
 	if progress != "" {
 		badge += on(m.st.context).Render(" " + progress)
 	}
-	if label, past := listview.AlarmLabel(t, now); label != "" {
+	if label, past := listview.AlarmLabel(t, now, m.cfg.View.Dates); label != "" {
 		// One that has gone off on a task still open stands out, like an
 		// overdue due date: it's waiting on you.
 		st := m.st.today
@@ -344,7 +347,7 @@ func (m Model) taskBadges(t *todo.Task, r row, now time.Time, on func(lipgloss.S
 		badge += on(st).Render(" ⇄")
 	}
 	if d, ok := t.Due(); ok {
-		label, st := m.st.dueLabel(d, now)
+		label, st := m.st.dueLabel(d, now, m.cfg.View.Dates)
 		if t.Done {
 			st = m.st.faint
 		}
@@ -395,15 +398,15 @@ func (m Model) taskWords(t *todo.Task, r row, on func(lipgloss.Style) lipgloss.S
 		if !t.Done && m.q.Highlights(word) {
 			st = st.Background(m.st.matchBg)
 		}
-		parts = append(parts, st.Render(word))
+		parts = append(parts, st.Render(m.localize(word)))
 	}
 	return strings.Join(parts, on(m.st.text).Render(" "))
 }
 
 func isTag(w string) bool { return listview.IsTag(w) }
 
-func (st styles) dueLabel(d, now time.Time) (string, lipgloss.Style) {
-	label, kind := listview.DueLabel(d, now)
+func (st styles) dueLabel(d, now time.Time, f dates.Format) (string, lipgloss.Style) {
+	label, kind := listview.DueLabel(d, now, f)
 	return label, map[listview.DueKind]lipgloss.Style{
 		listview.DueOverdue: st.overdue, listview.DueToday: st.today, listview.DueSoon: st.due, listview.DueLater: st.faint,
 	}[kind]
@@ -416,8 +419,8 @@ func (m Model) viewFooter() string {
 		// The popup in the middle of the screen has the input and its help.
 		l1 = m.st.prompt.Render(map[mode]string{modeAdd: " add task", modeEdit: " edit task"}[m.mode])
 		l2 = m.st.faint.Render(" enter save · esc cancel")
-	case modeFilter, modeSaveName:
-		label := map[mode]string{modeFilter: "filter", modeSaveName: "save search as"}[m.mode]
+	case modeFilter, modeSaveName, modeDatePattern:
+		label := map[mode]string{modeFilter: "filter", modeSaveName: "save search as", modeDatePattern: "date format"}[m.mode]
 		l1 = m.st.prompt.Render(" "+label+" › ") + m.input.View()
 		if len(m.sugg) > 0 {
 			l2 = " " + m.suggestionChips() + m.st.faint.Render("   tab complete · ↑↓ choose")

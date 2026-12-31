@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/devinthemtn/katTasks/internal/dates"
 	"github.com/devinthemtn/katTasks/internal/query"
 	"github.com/devinthemtn/katTasks/internal/todo"
 )
@@ -170,7 +171,7 @@ func TestAlarmLabel(t *testing.T) { // now is Wednesday 2026-11-18 10:00
 		{"both alert:2026-11-18T1020 alarm:2026-11-18T2200", "⏰ 22:00", false},
 		{"x 2026-11-17 wake alarm:2026-11-19T0730", "", false},
 	} {
-		if l, p := AlarmLabel(todo.Parse(c.line), now); l != c.label || p != c.past {
+		if l, p := AlarmLabel(todo.Parse(c.line), now, dates.Format{}); l != c.label || p != c.past {
 			t.Errorf("AlarmLabel(%q) = %q %v, want %q %v", c.line, l, p, c.label, c.past)
 		}
 	}

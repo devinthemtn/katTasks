@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/devinthemtn/katTasks/internal/config"
+	"github.com/devinthemtn/katTasks/internal/dates"
 	"github.com/devinthemtn/katTasks/internal/query"
 	"github.com/devinthemtn/katTasks/internal/todo"
 )
@@ -393,8 +394,8 @@ const (
 )
 
 // DueLabel is the badge for a due date: "overdue 3d", "today", "tomorrow",
-// a weekday within a week, then "Jan 2" or a full date.
-func DueLabel(d, now time.Time) (string, DueKind) {
+// a weekday within a week, then a date in f: "Jan 2" or a full date by default.
+func DueLabel(d, now time.Time, f dates.Format) (string, DueKind) {
 	today := Today(now)
 	days := int(math.Round(d.Sub(today).Hours() / 24))
 	switch {
@@ -407,9 +408,9 @@ func DueLabel(d, now time.Time) (string, DueKind) {
 	case days < 7:
 		return d.Format("Mon"), DueSoon
 	case d.Year() == today.Year():
-		return d.Format("Jan 2"), DueLater
+		return f.Show(d, "Jan 2"), DueLater
 	default:
-		return d.Format("2006-01-02"), DueLater
+		return f.Show(d, "2006-01-02"), DueLater
 	}
 }
 
@@ -475,10 +476,11 @@ func WorkLabels(t *todo.Task) (status string, doing bool, progress string) {
 }
 
 // AlarmLabel is the badge for an open task's alarm: tag, e.g. "⏰ 7:30"
-// today, "⏰ tomorrow 7:30", "⏰ Fri 7:30" this week, "⏰ Dec 1 7:30"; past
+// today, "⏰ tomorrow 7:30", "⏰ Fri 7:30" this week, "⏰ Dec 1 7:30" (or
+// the date in f); past
 // is true once it has rung. Without an alarm: an alert: tag shows the same
 // way with 🔔. Empty without either, or when the task is done.
-func AlarmLabel(t *todo.Task, now time.Time) (label string, past bool) {
+func AlarmLabel(t *todo.Task, now time.Time, f dates.Format) (label string, past bool) {
 	icon := "⏰ "
 	a, ok := t.Alarm()
 	if !ok {
@@ -499,9 +501,9 @@ func AlarmLabel(t *todo.Task, now time.Time) (label string, past bool) {
 	case days > 1 && days < 7:
 		label = a.Format("Mon ") + clock
 	case a.Year() == now.Year():
-		label = a.Format("Jan 2 ") + clock
+		label = f.Show(a, "Jan 2") + " " + clock
 	default:
-		label = a.Format("2006-01-02 ") + clock
+		label = f.Show(a, "2006-01-02") + " " + clock
 	}
 	return icon + label, a.Before(now)
 }

@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/devinthemtn/katTasks/internal/dates"
 	"github.com/devinthemtn/katTasks/internal/listview"
 )
 
@@ -96,8 +97,8 @@ func TestWeekTitle(t *testing.T) {
 		"2026-12-27": "Dec 27, 2026 – Jan 2, 2027",
 	} {
 		d, _ := time.ParseInLocation("2006-01-02", in, time.Local)
-		if got := weekTitle(d); got != want {
-			t.Errorf("weekTitle(%s) = %q, want %q", in, got, want)
+		if got := weekTitle(d, dates.Format{}); got != want {
+			t.Errorf("weekTitle(%s, dates.Format{}) = %q, want %q", in, got, want)
 		}
 	}
 }

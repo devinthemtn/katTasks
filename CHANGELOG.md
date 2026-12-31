@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Choose how dates are shown, typed, edited and searched: the new `[view]`
+  setting `date_format` takes a pattern such as `"MM/DD/YYYY"` or
+  `"D MMM YYYY"`, and the `date_format` command (press `:`) picks one with a
+  preview, in katTasks and katTasks-gui. todo.txt still has `YYYY-MM-DD`.
+
 ## 2.6.0 (2026-12-23)
 
 - katTasks-gui says when there is a new release, and **Update now** on the

@@ -19,7 +19,7 @@ import (
 type Snapshot struct {
 	Seq int `json:"seq"` // increases with every snapshot, so a late one can be dropped
 
-	Mode    string `json:"mode"`  // normal, add, edit, filter, priority, confirm, theme, palette, savename
+	Mode    string `json:"mode"`  // normal, add, edit, filter, priority, confirm, theme, palette, savename, dates, datepattern
 	Focus   string `json:"focus"` // list or sidebar
 	Version string `json:"version"`
 
@@ -55,6 +55,7 @@ type Snapshot struct {
 
 	Themes  []ThemeRow `json:"themes"` // in theme mode
 	PickIdx int        `json:"pickIdx"`
+	Dates   []DateRow  `json:"dates"` // in dates and datepattern mode; PickIdx is the cursor
 	Theme   string     `json:"theme"`
 	Colors  Colors     `json:"colors"`
 
@@ -62,6 +63,8 @@ type Snapshot struct {
 	FontSize int    `json:"fontSize"` // pixels, from gui.font_size
 
 	CheckUpdates bool `json:"checkUpdates"` // gui.check_updates
+
+	DateExample string `json:"dateExample"` // a date as it can be typed after due:
 }
 
 // Seg is a piece of styled text. Style is a theme color key, or one of
@@ -182,6 +185,12 @@ type ThemeRow struct {
 	File string `json:"file"` // themes/x.toml, or "" for a built-in
 }
 
+// DateRow is one format in the date format picker.
+type DateRow struct {
+	Name    string `json:"name"`    // the pattern, "default" or "custom…"
+	Example string `json:"example"` // today in it
+}
+
 // Colors are a theme's colors as CSS hex, for light and dark windows: the
 // theme's color keys plus "bg", the window background. "" is the default.
 type Colors struct {
@@ -192,6 +201,7 @@ type Colors struct {
 var modeNames = map[mode]string{
 	modeNormal: "normal", modeAdd: "add", modeEdit: "edit", modeFilter: "filter", modePriority: "priority",
 	modeConfirm: "confirm", modeTheme: "theme", modePalette: "palette", modeSaveName: "savename",
+	modeDates: "dates", modeDatePattern: "datepattern",
 }
 
 // Snapshot returns the screen as data.
@@ -221,7 +231,7 @@ func (m Model) Snapshot() Snapshot {
 	}
 
 	switch m.mode {
-	case modeAdd, modeEdit, modeFilter, modeSaveName, modePalette:
+	case modeAdd, modeEdit, modeFilter, modeSaveName, modePalette, modeDatePattern:
 		s.Input = m.inputState()
 	case modeConfirm:
 		s.Confirm, s.ConfirmNo = m.confirm, m.confirmNo
@@ -234,6 +244,9 @@ func (m Model) Snapshot() Snapshot {
 			s.Themes = append(s.Themes, r)
 		}
 	}
+	if m.mode == modeDates || m.mode == modeDatePattern {
+		s.Dates = m.dateRows()
+	}
 	if m.mode == modePalette {
 		s.PalettePrompt, s.PaletteEmpty = m.palettePrompt(), m.paletteEmpty()
 		for _, i := range m.palShown {
@@ -242,7 +255,7 @@ func (m Model) Snapshot() Snapshot {
 		}
 	}
 	if m.showHelp && m.mode == modeNormal {
-		s.Help, s.HelpTyping, s.HelpTags = m.helpCols(), typingHelp, tagsHelp
+		s.Help, s.HelpTyping, s.HelpTags = m.helpCols(), m.helpDates(typingHelp), m.helpDates(tagsHelp)
 	}
 	if m.calendar {
 		s.Calendar = m.calendarSnapshot()
@@ -253,6 +266,7 @@ func (m Model) Snapshot() Snapshot {
 	s.Footer = m.footerSegs()
 	s.Font, s.FontSize = cssFontFamily(m.cfg.GUI.FontFamily), m.cfg.GUI.FontSize
 	s.CheckUpdates = m.cfg.GUI.CheckUpdates
+	s.DateExample = m.dateExample()
 	if t, ok := theme.Find(m.themes, m.theme); ok {
 		s.Colors = cssColors(t)
 	}
@@ -310,13 +324,13 @@ func (m Model) taskRow(t *todo.Task, hide map[string]bool, now time.Time) TaskRo
 		r.PriStyle = priKey(t.Priority)
 	}
 	r.Status, r.Doing, r.Progress = listview.WorkLabels(t)
-	r.Alarm, r.AlarmPast = listview.AlarmLabel(t, now)
+	r.Alarm, r.AlarmPast = listview.AlarmLabel(t, now, m.cfg.View.Dates)
 	_, r.Recur = t.Recurrence()
 	r.Recur = r.Recur && !t.Done
 	r.Linked, r.IsLinked = listview.LinkedNote(t)
 	d, hasDue := t.Due()
 	if hasDue {
-		label, kind := listview.DueLabel(d, now)
+		label, kind := listview.DueLabel(d, now, m.cfg.View.Dates)
 		r.Due, r.DueStyle = label, dueKey(kind)
 		if t.Done {
 			r.DueStyle = "dim"
@@ -348,7 +362,7 @@ func (m Model) taskRow(t *todo.Task, hide map[string]bool, now time.Time) TaskRo
 				st = "linktag"
 			}
 		}
-		r.Words = append(r.Words, Word{Text: word, Style: st, Match: !t.Done && m.q.Highlights(word)})
+		r.Words = append(r.Words, Word{Text: m.localize(word), Style: st, Match: !t.Done && m.q.Highlights(word)})
 	}
 	return r
 }
@@ -399,6 +413,8 @@ func (m Model) inputState() *Input {
 		in.Label, in.Hint = "filter", m.inputHint()
 	case modeSaveName:
 		in.Label, in.Hint = "save search as", m.inputHint()
+	case modeDatePattern:
+		in.Label, in.Hint = "date format", m.inputHint()
 	case modePalette:
 		in.Label = ":"
 		return in
@@ -416,7 +432,9 @@ func (m Model) inputHint() string {
 	case modeFilter:
 		return "+proj @ctx due:+1w due:-3d due:overdue pri:A-C -word \"a phrase\" · enter keep · esc clear"
 	case modeSaveName:
-		return "saves " + m.currentQuery() + " to [filters] in " + m.opts.ConfigPath
+		return "saves " + m.localize(m.currentQuery()) + " to [filters] in " + m.opts.ConfigPath
+	case modeDatePattern:
+		return m.datePatternHint()
 	}
 	return ""
 }
@@ -430,7 +448,7 @@ func (m Model) footerSegs() [2][]Seg {
 	case modeAdd, modeEdit:
 		// The app draws its save / cancel buttons under this.
 		l1 = []Seg{{Text: map[mode]string{modeAdd: "add task", modeEdit: "edit task"}[m.mode], Style: "prompt"}}
-	case modeFilter, modeSaveName:
+	case modeFilter, modeSaveName, modeDatePattern:
 		// The input and its hint are drawn in the footer by the app.
 	case modeConfirm:
 		l1 = []Seg{{Text: m.confirm, Style: "prompt"}}
@@ -438,6 +456,8 @@ func (m Model) footerSegs() [2][]Seg {
 		l1 = []Seg{{Text: "priority › ", Style: "prompt"}, {Text: "press A–Z, space to clear, esc to cancel", Style: "dim"}}
 	case modeTheme:
 		l1 = []Seg{{Text: "theme › ", Style: "prompt"}, {Text: m.theme, Style: "fg"}}
+	case modeDates:
+		l1 = []Seg{{Text: "date format › ", Style: "prompt"}, {Text: m.dateRows()[m.pickIdx].Name, Style: "fg"}}
 	case modePalette:
 		l1 = []Seg{{Text: "type to search commands · ↑↓ choose · enter run · esc close", Style: "dim"}}
 	default:

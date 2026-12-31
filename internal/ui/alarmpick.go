@@ -14,7 +14,7 @@ import (
 // The alarm picker opens over the add/edit popup when "alarm:" is typed
 // (or tab is pressed on an alarm: word), to choose the alarm's date on a
 // month grid and its time, then writes alarm:YYYY-MM-DDTHH:MM into the
-// line.
+// line (with the date in view.date_format, if set).
 
 type alarmPick struct {
 	day   time.Time // the chosen date, at midnight
@@ -38,7 +38,7 @@ const (
 func (m *Model) openAlarmPicker() {
 	start, w := m.wordAtCursor()
 	p := &alarmPick{start: start, end: start + len([]rune(w)), fresh: strings.EqualFold(w, "alarm:")}
-	if a, ok := todo.ParseAlarm(w[len("alarm:"):]); ok {
+	if a, ok := m.cfg.View.Dates.ParseAlarm(w[len("alarm:"):]); ok {
 		p.day, p.min = todo.Midnight(a), a.Hour()*60+a.Minute()
 	} else {
 		now := time.Now()
@@ -61,7 +61,7 @@ func (m *Model) openDuePicker() {
 	p := &alarmPick{start: start, end: start + len([]rune(w)), due: true}
 	now := time.Now()
 	v := w[len("due:"):]
-	if d, err := time.ParseInLocation(todo.DateLayout, v, time.Local); err == nil {
+	if d, ok := m.cfg.View.Dates.ParseTag(v); ok {
 		p.day = d
 	} else if d, ok := todo.ResolveDate(v, now); ok {
 		p.day = d
@@ -188,12 +188,12 @@ func (m *Model) closeAlarmPicker(set bool) {
 	var ins []rune
 	switch {
 	case set && p.due:
-		ins = []rune("due:" + p.day.Format(todo.DateLayout))
+		ins = []rune(m.dueTag(p.day))
 		if end >= len(val) || val[end] != ' ' {
 			ins = append(ins, ' ')
 		}
 	case set:
-		ins = []rune("alarm:" + todo.FormatAlarm(p.when()))
+		ins = []rune("alarm:" + m.cfg.View.Dates.FormatAlarm(p.when()))
 		if end >= len(val) || val[end] != ' ' {
 			ins = append(ins, ' ')
 		}
@@ -257,7 +257,7 @@ func (m Model) viewAlarmPicker(w int) []string {
 	if p.due {
 		return m.viewDuePicker(w)
 	}
-	head := m.st.header.Render("⏰ ALARM") + "  " + m.st.text.Render(p.when().Format("Mon Jan 2, 2006")+"  "+p.clock()) +
+	head := m.st.header.Render("⏰ ALARM") + "  " + m.st.text.Render(m.longDate(p.day)+"  "+p.clock()) +
 		faint("  "+untilText(p.when(), now))
 	lines := []string{head, ""}
 
@@ -337,12 +337,12 @@ func (m Model) viewDuePicker(w int) []string {
 	p := m.pick
 	key := func(k string) string { return m.st.helpKey.Render(k) }
 	faint := m.st.faint.Render
-	head := m.st.header.Render("📅 DUE") + "  " + m.st.text.Render(p.day.Format("Mon Jan 2, 2006")) +
+	head := m.st.header.Render("📅 DUE") + "  " + m.st.text.Render(m.longDate(p.day)) +
 		faint("  "+daysText(p.day, time.Now()))
 	lines := append([]string{head, ""}, m.viewPickGrid()...)
 	lines = append(lines, "",
 		key("←→↑↓")+faint(" day  ")+key("[ ]")+faint(" month  ")+key("enter")+faint(" set  ")+key("esc")+faint(" cancel"),
-		faint("or keep typing: ")+key("fri")+faint(" ")+key("+3d")+faint(" ")+key("2026-12-01"))
+		faint("or keep typing: ")+key("fri")+faint(" ")+key("+3d")+faint(" ")+key(m.dateExample()))
 	for i, l := range lines {
 		lines[i] = ansi.Truncate(l, w, "…")
 	}
@@ -395,12 +395,12 @@ func (m Model) alarmPickerState() *AlarmPicker {
 	}
 	now := time.Now()
 	ap := &AlarmPicker{
-		When: p.when().Format("Mon Jan 2, 2006") + "  " + p.clock(), Until: untilText(p.when(), now),
+		When: m.longDate(p.day) + "  " + p.clock(), Until: untilText(p.when(), now),
 		Month: p.day.Format("January 2006"), Weekdays: []string{"Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"},
 		Time: p.clock(), Typed: p.typed, Field: "date", Kind: "alarm",
 	}
 	if p.due {
-		ap.Kind, ap.When, ap.Until, ap.Time = "due", p.day.Format("Mon Jan 2, 2006"), daysText(p.day, now), ""
+		ap.Kind, ap.When, ap.Until, ap.Time = "due", m.longDate(p.day), daysText(p.day, now), ""
 	}
 	if p.field == pickTime {
 		ap.Field = "time"

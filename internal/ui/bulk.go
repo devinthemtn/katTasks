@@ -122,7 +122,7 @@ func (m *Model) toggleTargets() {
 	if len(open) == 1 {
 		if n := nexts[open[0]]; n != nil {
 			if d, ok := n.Due(); ok {
-				msg = "completed — next due " + d.Format(todo.DateLayout)
+				msg = "completed — next due " + m.cfg.View.Dates.Show(d, todo.DateLayout)
 			} else {
 				msg = "completed — next occurrence added"
 			}

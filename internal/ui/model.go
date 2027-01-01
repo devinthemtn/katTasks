@@ -93,6 +93,9 @@ type Model struct {
 	choice    *scriptChoice // a script's kat.choose list, over the task popup
 	notePick  *notePick     // the note: list, over the task popup
 	noteFor   *noteChoice   // the note to link the task to once it's saved
+	linking   int           // links to notes katnotes is still making
+	quitting  bool          // quit once they're made; see quit
+	quitAsked bool          // quitting was set when this key was pressed
 	suggIdx   int
 	confirm   string
 	confirmNo bool // the question's "no" button is highlighted

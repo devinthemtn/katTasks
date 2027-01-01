@@ -6,6 +6,8 @@ import (
 	"testing"
 	"time"
 
+	tea "github.com/charmbracelet/bubbletea"
+
 	"github.com/devinthemtn/katTasks/internal/config"
 	"github.com/devinthemtn/katTasks/internal/dates"
 	"github.com/devinthemtn/katTasks/internal/todo"
@@ -212,5 +214,16 @@ func TestHelpDatesStayAligned(t *testing.T) {
 				t.Errorf("%q", l)
 			}
 		}
+	}
+}
+
+// Completing a task by typing x and a date keeps its creation date.
+func TestDateFormatTypedCompletion(t *testing.T) {
+	m := datesModel(t, "MM/DD/YYYY", nil, "2026-11-18 Foo")
+	m, _ = update(m, tea.KeyMsg{Type: tea.KeyEnter})
+	m.input.SetValue("x 12/31/2026 " + m.input.Value())
+	m, _ = update(m, tea.KeyMsg{Type: tea.KeyEnter})
+	if got, want := m.tasks[0].String(), "x 2026-12-31 2026-11-18 Foo"; got != want {
+		t.Errorf("saved %q, want %q", got, want)
 	}
 }

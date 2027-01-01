@@ -327,3 +327,84 @@ func TestHeadlessNote(t *testing.T) {
 		t.Errorf("args\n%s", got)
 	}
 }
+
+// quits reports whether cmd is tea.Quit.
+func quits(cmd tea.Cmd) bool {
+	if cmd == nil {
+		return false
+	}
+	_, ok := cmd().(tea.QuitMsg)
+	return ok
+}
+
+// Quitting while katnotes is still linking waits for it, so a new note
+// isn't left without its task. A second q doesn't wait.
+func TestQuitWaitsForLink(t *testing.T) {
+	q := tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("q")}
+	start := func() (Model, tea.Cmd) {
+		m, _, _ := noteModel(t, "Fix tap")
+		m, _ = enter(typeText(m, "zzz"))
+		return enter(m)
+	}
+
+	m, link := start()
+	m, cmd := update(m, q)
+	if quits(cmd) || !strings.Contains(m.status, "q again") {
+		t.Fatalf("q didn't wait for the link: %q", m.status)
+	}
+	if _, cmd = update(m, link()); !quits(cmd) {
+		t.Error("didn't quit once linked")
+	}
+	if _, cmd = update(m, q); !quits(cmd) {
+		t.Error("a second q didn't quit")
+	}
+
+	m, _ = start()
+	m, _ = update(m, q)
+	m, cmd = update(m, noteLinkedMsg{err: os.ErrPermission})
+	if quits(cmd) || !m.statusErr {
+		t.Errorf("quit without showing the error: %q", m.status)
+	}
+	if _, cmd = update(m, q); !quits(cmd) {
+		t.Error("q after the error didn't quit")
+	}
+
+	// Going on working instead cancels the quit.
+	m, link = start()
+	m, _ = update(m, q)
+	m, _ = update(m, tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("j")})
+	m, cmd = update(m, link())
+	if quits(cmd) {
+		t.Error("quit though another key was pressed")
+	}
+	if _, cmd = update(m, q); !quits(cmd) {
+		t.Error("q with nothing linking didn't quit")
+	}
+}
+
+// A task with the same text that was linked before isn't taken for the one
+// just linked.
+func TestNoteLinkedSameText(t *testing.T) {
+	m, _, _ := noteModel(t, "Fix tap")
+	m, _ = enter(typeText(m, "zzz"))
+	m, cmd := enter(m)
+	m = drain(m, cmd)
+	m.startAdd()
+	m = openNotes(t, typeText(m, "Fix tap note"))
+	m, _ = enter(typeText(m, "zzz"))
+	m, cmd = enter(m)
+	for i, v := range m.visible {
+		if v.String() == "Fix tap" {
+			m.cursor = i
+		}
+	}
+	m, _ = enter(m)
+	m = typeText(m, " now")
+	m = drain(m, cmd)
+	m, _ = enter(m)
+	tags := " kn:abc123 note:page/new-page\n"
+	want := "Old task\nFix tap" + tags + "Fix tap now" + tags
+	if got := readFile(t, m.cfg.Files.Todo); got != want {
+		t.Errorf("todo.txt %q, want %q (%s)", got, want, m.status)
+	}
+}

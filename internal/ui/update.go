@@ -32,6 +32,10 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, nil
 	case noteLinkedMsg:
 		m.noteLinked(msg)
+		// Not over something begun since, or an error not yet read.
+		if m.quitting && m.linking == 0 && m.mode == modeNormal {
+			return m, tea.Quit
+		}
 		return m, nil
 	case noteOpenedMsg:
 		m.noteOpened(msg)
@@ -45,6 +49,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if msg.String() == "ctrl+c" {
 			return m, tea.Quit
 		}
+		m.quitAsked, m.quitting = m.quitting, false // another key cancels it
 		typing := m.mode == modeAdd || m.mode == modeEdit || m.mode == modeFilter || m.mode == modePalette || m.mode == modeSaveName || m.mode == modeDatePattern
 		// Keys typed quickly can arrive as one multi-rune message; outside
 		// text entry handle them one at a time, so e.g. "pB" sets priority B.
@@ -109,7 +114,8 @@ func (m Model) updateNormal(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		}
 		m.showHelp = false
 		if a := m.km.single[k]; a != nil && a.name == "quit" {
-			return m, tea.Quit
+			cmd := m.quit()
+			return m, cmd
 		}
 		return m, nil
 	}

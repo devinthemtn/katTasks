@@ -246,7 +246,11 @@ func (m *Model) submitInput() tea.Cmd {
 			m.setStatus("edit cancelled (empty) — use d to delete")
 			return nil
 		}
-		nt := todo.Parse(m.cfg.View.Dates.Canonical(val, m.header))
+		header := m.header
+		if header > 0 && !t.Done && strings.HasPrefix(val, "x ") {
+			header++ // completed by typing x and a date, before the creation date
+		}
+		nt := todo.Parse(m.cfg.View.Dates.Canonical(val, header))
 		nt.Normalize(time.Now())
 		if nt.String() == t.String() {
 			m.status = ""

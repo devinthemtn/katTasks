@@ -163,6 +163,7 @@ func (m *Model) linkToNote(raw, key string) tea.Cmd {
 	}
 	prog, file := m.cfg.Katnotes.Command, m.cfg.Files.Todo
 	m.setStatus("linking to %s…", key)
+	m.linking++
 	return func() tea.Msg { return importTask(prog, file, key, raw) }
 }
 
@@ -198,6 +199,7 @@ func (m *Model) linkSaved(t *todo.Task) tea.Cmd {
 		m.setStatus("saved; linking to %s…", c)
 	}
 	prog, file, raw, key := m.cfg.Katnotes.Command, m.cfg.Files.Todo, t.String(), c.key
+	m.linking++
 	return func() tea.Msg {
 		if !c.isNew {
 			msg := importTask(prog, file, key, raw)
@@ -220,10 +222,27 @@ func (m *Model) linkSaved(t *todo.Task) tea.Cmd {
 	}
 }
 
+// quit quits, once katnotes is done linking: leaving halfway could create a
+// note without its task. Asked again, it doesn't wait.
+func (m *Model) quit() tea.Cmd {
+	if m.linking == 0 || m.quitAsked {
+		return tea.Quit
+	}
+	m.quitting = true
+	again := "quit again"
+	if ks := m.km.keysFor("quit"); len(ks) > 0 {
+		again = "press " + ks[0] + " again"
+	}
+	m.setStatus("finishing the note link; %s to quit now", again)
+	return nil
+}
+
 // noteLinked reloads todo.txt after katnotes tagged the line, keeping the
 // cursor where it is, and an edit begun in the meantime.
 func (m *Model) noteLinked(msg noteLinkedMsg) {
+	m.linking = max(m.linking-1, 0)
 	if msg.err != nil {
+		m.quitting = false
 		m.setError("%v", msg.err)
 		return
 	}
@@ -234,7 +253,12 @@ func (m *Model) noteLinked(msg noteLinkedMsg) {
 	if m.mode == modeEdit && m.editing != nil {
 		editing = m.editing.String()
 	}
+	before := map[string]int{} // how many tasks have each line
+	for _, t := range m.tasks {
+		before[t.String()]++
+	}
 	if err := m.load(); err != nil {
+		m.quitting = false
 		m.setError("linked, but reloading todo.txt failed: %v", err)
 		return
 	}
@@ -242,13 +266,24 @@ func (m *Model) noteLinked(msg noteLinkedMsg) {
 		m.mode = modeNormal // the question was about tasks load has replaced
 	}
 	m.undo = nil // the file changed outside the undo history
+	// The linked task is the line that's new. If none is (todo.txt was
+	// reloaded meanwhile), it's the first linked one with that text.
 	var linked *todo.Task
 	for _, t := range m.tasks {
-		if strings.HasPrefix(t.String(), msg.raw) {
-			if _, ok := listview.LinkedNote(t); ok {
-				linked = t
-				break
-			}
+		line := t.String()
+		old := before[line] > 0
+		if old {
+			before[line]--
+		}
+		if _, ok := listview.LinkedNote(t); !ok || !strings.HasPrefix(line, msg.raw) {
+			continue
+		}
+		if !old {
+			linked = t
+			break
+		}
+		if linked == nil {
+			linked = t
 		}
 	}
 	// find is the reloaded task that was the line old.

@@ -91,3 +91,17 @@ func TestEmptyTextRoundTrip(t *testing.T) {
 		}
 	}
 }
+
+func TestNormalizeThreshold(t *testing.T) {
+	now := time.Date(2026, 11, 18, 9, 0, 0, 0, time.Local) // a Wednesday
+	for in, want := range map[string]string{
+		"A t:fri": "A t:2026-11-20", "A t:+2w": "A t:2026-12-02", "A t:tomorrow": "A t:2026-11-19", "A t:Monday": "A t:2026-11-23",
+		"A t:monitor": "A t:monitor", "A t:2026-12-01": "A t:2026-12-01", "A t:5": "A t:5",
+	} {
+		task := Parse(in)
+		task.Normalize(now)
+		if got := task.String(); got != want {
+			t.Errorf("%q → %q, want %q", in, got, want)
+		}
+	}
+}

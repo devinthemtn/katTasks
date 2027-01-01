@@ -148,6 +148,7 @@ auto_archive = false         # move tasks to done as soon as they're completed
 
 [view]
 hide_completed = true        # H toggles
+hide_future = true           # hide tasks until their t: date; F toggles (see "Start dates")
 sort = "priority"            # priority | due | created | file (s cycles)
 line_numbers = false         # L toggles; these are the numbers the commands use
 hide_keys = []               # key:value tags to hide from rows, e.g. ["uid"]
@@ -223,6 +224,7 @@ keys one after the other, within 600 ms.
 | `clear_filter` | `esc` | leave visual mode, then clear the search, then the sidebar filter |
 | `cycle_sort` | `s` | priority → due → created → file order |
 | `toggle_show_done` | `H` | hide / show completed tasks |
+| `toggle_show_future` | `F` | hide / show tasks before their `t:` date; see [Start dates](#start-dates) |
 | `date_format` | (none; `:date_format`) | pick how dates are shown and typed |
 | `calendar` | `c` | a month of due dates, in place of the list (see below) |
 | `agenda` | `w` | the list as one week, by day and time (see below) |
@@ -351,6 +353,23 @@ The todo.txt file always has `YYYY-MM-DD`, so other todo.txt tools and
 katnotes can read it. Saved searches and scripts use `YYYY-MM-DD` too. The
 commands accept dates in your format, but print tasks as they are in the file.
 
+## Start dates
+
+A `t:` date (a *threshold* date in other todo.txt apps) is the day a task
+starts to matter. `Renew passport t:2027-03-01 due:2027-04-15` stays out of
+the list until March 1. Type `t:fri`, `t:+3d` or `t:+2w` and it becomes the
+date when you save.
+
+- The top of the window says how many tasks are hidden ("2 future hidden"),
+  and the sidebar's counts leave them out. `F` shows them;
+  `hide_future = false` under `[view]` always does.
+- Searching for `t:future` lists them. The calendar and agenda always show
+  them, and so does a search for one day, such as `due:2027-04-15`.
+- When a task with `rep:` repeats, its `t:` date stays as far ahead of `due:`
+  as it was, so a monthly bill can appear a week before each one.
+- Alerts and alarms still go off for hidden tasks, and the commands
+  (`katTasks ls`) still list them; `katTasks ls -t:future` leaves them out.
+
 ## Search
 
 `/` filters as you type. A task has to match every term:
@@ -367,6 +386,7 @@ commands accept dates in your format, but print tasks as they are in the file.
 | `pri:A`, `pri:A-C`, `pri:none` | by priority |
 | `status:doing`, `status:any`, `status:none` | by `status:` tag |
 | `project:none`, `project:any` | tasks without / with a `+project` |
+| `t:future`, `t:any`, `t:none` | open tasks whose `t:` date is still to come / tasks with / without a `t:` date |
 | `linked:none`, `linked:any` | tasks not linked / linked to a katnotes note |
 | `progress:40`, `progress:>50`, `progress:<50`, `progress:25-75`, `progress:any`, `progress:none` | by `progress:` percent |
 | `-term` | negates any term, e.g. `-@waiting`, `-due:none` |
@@ -699,7 +719,7 @@ apps keep and ignore:
 | tag | meaning |
 |---|---|
 | `due:2026-12-01` | due date (relative dates you type become this) |
-| `t:2026-11-28` | threshold date, moved along by `rep:` |
+| `t:2026-11-28` | start date: [hidden until then](#start-dates), moved along by `rep:` |
 | `rep:1w`, `rep:+1m` | repeat on completion (`rec:` also works) |
 | `at:1430`, `at:3pm` | time of day: agenda and alerts |
 | `alarm:2026-12-01T0730` | alarm date and time |

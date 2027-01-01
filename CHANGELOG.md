@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Tasks with a `t:` date (`Renew passport t:2027-03-01`) are hidden until
+  that day. The top of the window says how many are; `F` shows them, and
+  `hide_future = false` under `[view]` turns this off. The calendar and agenda
+  always show them.
+- Type `t:fri`, `t:+3d` or `t:tomorrow`, as for `due:`.
+- New search terms `t:future`, `t:any` and `t:none`.
+
 ## 2.7.0 (2026-12-31)
 
 - Choose how dates are shown, typed, edited and searched: the new `[view]`

@@ -89,37 +89,39 @@ func (e Entry) Match(t *todo.Task, now time.Time) bool {
 
 // Sidebar builds the sidebar for tasks: All, Due, then SAVED searches,
 // PROJECTS (ending with "No project" when some tasks have none) and
-// CONTEXTS, each with its count of open tasks. known lists
+// CONTEXTS, each with its count of open tasks, without the ones whose t:
+// date is still to come if hideFuture. known lists
 // every +project and @context, most used first, for completion.
-func Sidebar(tasks []*todo.Task, filters map[string]string, now time.Time) (side []Entry, known []string) {
+func Sidebar(tasks []*todo.Task, filters map[string]string, hideFuture bool, now time.Time) (side []Entry, known []string) {
 	projects, contexts := map[string]int{}, map[string]int{}
 	used := map[string]int{}
 	due, pending, linked, noProj := 0, 0, 0, 0
 	anyNoProj := false
-	count := func(set map[string]int, w string, done bool) {
+	count := func(set map[string]int, w string, open bool) {
 		used[w]++
 		if _, ok := set[w]; !ok {
 			set[w] = 0
 		}
-		if !done {
+		if open {
 			set[w]++
 		}
 	}
+	counts := func(t *todo.Task) bool { return !t.Done && !(hideFuture && t.Future(now)) }
 	for _, t := range tasks {
 		ps := t.Projects()
 		for _, p := range ps {
-			count(projects, p, t.Done)
+			count(projects, p, counts(t))
 		}
 		if len(ps) == 0 {
 			anyNoProj = true
-			if !t.Done {
+			if counts(t) {
 				noProj++
 			}
 		}
 		for _, c := range t.Contexts() {
-			count(contexts, c, t.Done)
+			count(contexts, c, counts(t))
 		}
-		if t.Done {
+		if !counts(t) {
 			continue
 		}
 		pending++
@@ -131,12 +133,12 @@ func Sidebar(tasks []*todo.Task, filters map[string]string, now time.Time) (side
 	for _, t := range tasks {
 		if _, ok := LinkedNote(t); ok {
 			anyLinked = true
-			if !t.Done {
+			if counts(t) {
 				linked++
 			}
 		} else {
 			anyUnlinked = true
-			if !t.Done {
+			if counts(t) {
 				unlinked++
 			}
 		}
@@ -159,7 +161,7 @@ func Sidebar(tasks []*todo.Task, filters map[string]string, now time.Time) (side
 		for _, n := range names {
 			e := Entry{Kind: Saved, Value: n, Q: query.Parse(filters[n])}
 			for _, t := range tasks {
-				if !t.Done && e.Q.Match(t, now) {
+				if !t.Done && (counts(t) || e.Q.WantsFuture()) && e.Q.Match(t, now) {
 					e.Count++
 				}
 			}
@@ -240,11 +242,24 @@ func FindStart(side []Entry, name string) (i int, ok bool) {
 	return 0, false
 }
 
+// Hide says which tasks the list leaves out.
+type Hide struct {
+	Done   bool
+	Future bool // open tasks whose t: date is still to come
+}
+
+// HidesFuture reports whether tasks with a t: date still to come are left
+// out: not when the search, or the saved one chosen, asks for them.
+func (h Hide) HidesFuture(e Entry, q query.Query) bool {
+	return h.Future && !q.WantsFuture() && !(e.Kind == Saved && e.Q.WantsFuture())
+}
+
 // Visible returns the tasks shown for a sidebar entry and search, sorted.
-func Visible(tasks []*todo.Task, e Entry, q query.Query, hideDone bool, mode string, now time.Time) []*todo.Task {
+func Visible(tasks []*todo.Task, e Entry, q query.Query, hide Hide, mode string, now time.Time) []*todo.Task {
+	future := hide.HidesFuture(e, q)
 	var out []*todo.Task
 	for _, t := range tasks {
-		if (hideDone && t.Done) || !e.Match(t, now) || !q.Match(t, now) {
+		if (hide.Done && t.Done) || (future && t.Future(now)) || !e.Match(t, now) || !q.Match(t, now) {
 			continue
 		}
 		out = append(out, t)

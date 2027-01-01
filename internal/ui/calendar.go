@@ -60,7 +60,7 @@ func (m *Model) calendarMonth() calMonth {
 	start := first.AddDate(0, 0, -int(first.Weekday()))
 
 	byDate := map[string][]*todo.Task{}
-	for _, t := range listview.Visible(m.tasks, m.currentEntry(), m.q, m.hideDone, sortModes[m.sortIdx], now) {
+	for _, t := range listview.Visible(m.tasks, m.currentEntry(), m.q, listview.Hide{Done: m.hideDone}, sortModes[m.sortIdx], now) {
 		if d, ok := t.Due(); ok {
 			k := d.Format(todo.DateLayout)
 			byDate[k] = append(byDate[k], t)

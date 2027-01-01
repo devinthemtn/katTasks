@@ -66,13 +66,13 @@ func TestCurrentQuery(t *testing.T) {
 
 func TestVisibleHidesDone(t *testing.T) {
 	tasks := []*todo.Task{todo.Parse("x 2026-11-17 done"), todo.Parse("open")}
-	if vis := Visible(tasks, Entry{Kind: All}, query.Query{}, true, "file", now); len(vis) != 1 || vis[0] != tasks[1] {
+	if vis := Visible(tasks, Entry{Kind: All}, query.Query{}, Hide{Done: true}, "file", now); len(vis) != 1 || vis[0] != tasks[1] {
 		t.Errorf("hideDone: %v", vis)
 	}
-	if vis := Visible(tasks, Entry{Kind: All}, query.Query{}, false, "file", now); len(vis) != 2 || vis[0] != tasks[0] {
+	if vis := Visible(tasks, Entry{Kind: All}, query.Query{}, Hide{}, "file", now); len(vis) != 2 || vis[0] != tasks[0] {
 		t.Errorf("file order keeps done tasks where they are: %v", vis)
 	}
-	if vis := Visible(tasks, Entry{Kind: All}, query.Parse("open"), false, "file", now); len(vis) != 1 {
+	if vis := Visible(tasks, Entry{Kind: All}, query.Parse("open"), Hide{}, "file", now); len(vis) != 1 {
 		t.Errorf("search: %v", vis)
 	}
 }
@@ -200,7 +200,7 @@ func TestBraced(t *testing.T) {
 func TestFindStart(t *testing.T) {
 	now := time.Date(2026, 11, 23, 9, 0, 0, 0, time.Local)
 	tasks := []*todo.Task{todo.Parse("a +Work @desk kn:abc123 due:2026-12-01"), todo.Parse("b")}
-	side, _ := Sidebar(tasks, map[string]string{"urgent": "pri:A"}, now)
+	side, _ := Sidebar(tasks, map[string]string{"urgent": "pri:A"}, false, now)
 	for _, c := range []struct {
 		name string
 		kind Kind

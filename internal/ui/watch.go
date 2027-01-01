@@ -7,6 +7,8 @@ import (
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
+
+	"github.com/devinthemtn/katTasks/internal/listview"
 )
 
 // watchMsg is the files.watch timer going off. seq is the timer it came
@@ -36,6 +38,10 @@ func (m *Model) watched(msg watchMsg) tea.Cmd {
 	}
 	if m.stale() && m.mode == modeNormal && !m.visual {
 		m.syncFile(false)
+	}
+	// Past midnight, tasks hidden until today appear.
+	if m.mode == modeNormal && !m.visual && !m.shownDay.Equal(listview.Today(time.Now())) {
+		m.refresh(nil)
 	}
 	return m.watchTick()
 }

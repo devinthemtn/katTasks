@@ -151,6 +151,9 @@ func TestDefaultHidesCompleted(t *testing.T) {
 	if len(errs) != 0 || !c.View.HideCompleted {
 		t.Errorf("a config without hide_completed should hide them: %v", errs)
 	}
+	if !c.View.HideFuture {
+		t.Error("tasks with a t: date to come should be hidden by default")
+	}
 }
 
 func TestParseGUI(t *testing.T) {

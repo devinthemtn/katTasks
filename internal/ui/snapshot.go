@@ -306,6 +306,9 @@ func (m Model) headerParts() (path, info string) {
 	if m.hideDone {
 		parts = append(parts, "done hidden")
 	}
+	if n := m.futureHidden(); n > 0 {
+		parts = append(parts, fmt.Sprintf("%d future hidden", n))
+	}
 	if m.filter != "" && m.mode != modeFilter {
 		parts = append(parts, fmt.Sprintf("filter: %q", m.filter))
 	}

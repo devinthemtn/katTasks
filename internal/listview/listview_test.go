@@ -36,7 +36,7 @@ func TestSidebarAndVisible(t *testing.T) {
 		todo.Parse("x done +Work"),
 		todo.Parse("(A) two +Home due:2026-11-20"),
 	}
-	side, known := Sidebar(tasks, map[string]string{"urgent": "pri:A"}, now)
+	side, known := Sidebar(tasks, map[string]string{"urgent": "pri:A"}, false, now)
 	var got []string
 	for _, e := range side {
 		got = append(got, e.Kind.String()+":"+e.Label())
@@ -61,7 +61,7 @@ func TestSidebarAndVisible(t *testing.T) {
 		t.Errorf("Find = %d", i)
 	}
 
-	vis := Visible(tasks, side[6], query.Query{}, false, "priority", now)
+	vis := Visible(tasks, side[6], query.Query{}, Hide{}, "priority", now)
 	if len(vis) != 2 || vis[0] != tasks[0] {
 		t.Errorf("visible +Work = %v", vis)
 	}
@@ -76,7 +76,7 @@ func TestSidebarNoProject(t *testing.T) {
 		todo.Parse("two @phone"),
 		todo.Parse("x three"),
 	}
-	side, _ := Sidebar(tasks, nil, now)
+	side, _ := Sidebar(tasks, nil, false, now)
 	i := -1
 	for j, e := range side {
 		if e.Kind == NoProject {
@@ -89,11 +89,11 @@ func TestSidebarNoProject(t *testing.T) {
 	if side[i].Kind.String() != "noproject" {
 		t.Errorf("String = %q", side[i].Kind.String())
 	}
-	vis := Visible(tasks, side[i], query.Query{}, false, "priority", now)
+	vis := Visible(tasks, side[i], query.Query{}, Hide{}, "priority", now)
 	if len(vis) != 2 || vis[0] != tasks[1] || vis[1] != tasks[2] {
 		t.Errorf("visible = %v", vis)
 	}
-	if vis := Visible(tasks, side[i], query.Query{}, true, "priority", now); len(vis) != 1 {
+	if vis := Visible(tasks, side[i], query.Query{}, Hide{Done: true}, "priority", now); len(vis) != 1 {
 		t.Errorf("visible, done hidden = %v", vis)
 	}
 	if q := CurrentQuery(side[i], "milk", nil); q != "project:none milk" {
@@ -104,14 +104,14 @@ func TestSidebarNoProject(t *testing.T) {
 	}
 
 	// Without any projects it would just repeat All tasks.
-	side, _ = Sidebar(tasks[1:], nil, now)
+	side, _ = Sidebar(tasks[1:], nil, false, now)
 	for _, e := range side {
 		if e.Kind == NoProject {
 			t.Errorf("sidebar without projects has No project: %v", side)
 		}
 	}
 	// Every task has a project: nothing to show.
-	side, _ = Sidebar(tasks[:1], nil, now)
+	side, _ = Sidebar(tasks[:1], nil, false, now)
 	for _, e := range side {
 		if e.Kind == NoProject {
 			t.Errorf("sidebar has No project with none unfiled: %v", side)
@@ -153,7 +153,7 @@ func TestSidebarOrderIsStableForCaseOnlyDifferences(t *testing.T) {
 	}
 	want := []string{"+home", "+WORK", "+Work", "+work"}
 	for range 50 {
-		side, _ := Sidebar(tasks, nil, now)
+		side, _ := Sidebar(tasks, nil, false, now)
 		var got []string
 		for _, e := range side {
 			if e.Kind == Project {
@@ -162,6 +162,26 @@ func TestSidebarOrderIsStableForCaseOnlyDifferences(t *testing.T) {
 		}
 		if strings.Join(got, ",") != strings.Join(want, ",") {
 			t.Fatalf("projects = %v, want %v", got, want)
+		}
+	}
+}
+
+func TestHideFuture(t *testing.T) {
+	now := time.Date(2026, 11, 20, 12, 0, 0, 0, time.Local)
+	tasks := []*todo.Task{todo.Parse("Now +A"), todo.Parse("Later +B @c t:2026-12-01")}
+	side, known := Sidebar(tasks, map[string]string{"later": "t:future", "b": "+B"}, true, now)
+	if len(known) != 3 {
+		t.Errorf("known %v", known)
+	}
+	want := map[string]int{"": 1, "later": 1, "b": 0, "+A": 1, "+B": 0, "@c": 0}
+	for _, e := range side {
+		if e.Kind == All || e.Kind == Saved || e.Kind == Project || e.Kind == Context {
+			if e.Count != want[e.Value] {
+				t.Errorf("%q counts %d, want %d", e.Value, e.Count, want[e.Value])
+			}
+			if n := len(Visible(tasks, e, query.Query{}, Hide{Future: true}, "file", now)); n != e.Count {
+				t.Errorf("%q shows %d but counts %d", e.Value, n, e.Count)
+			}
 		}
 	}
 }

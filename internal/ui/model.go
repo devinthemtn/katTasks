@@ -82,8 +82,12 @@ type Model struct {
 	lineNums bool
 	sortIdx  int
 	hideDone bool
-	filter   string
-	q        query.Query // parsed filter
+	// hideFuture leaves out tasks whose t: date is still to come; see
+	// futureHidden.
+	hideFuture bool
+	shownDay   time.Time // the day the list was last built for
+	filter     string
+	q          query.Query // parsed filter
 
 	input     textinput.Model
 	editing   *todo.Task
@@ -155,7 +159,7 @@ func New(cfg config.Config, opts Options) (Model, error) {
 		input: ti,
 	}
 	errs := append(opts.Errors, m.applyConfig(cfg)...)
-	m.hideDone = cfg.View.HideCompleted
+	m.hideDone, m.hideFuture = cfg.View.HideCompleted, cfg.View.HideFuture
 	m.lineNums = cfg.View.LineNumbers
 	m.showConfigErrors(errs)
 	if err := m.load(); err != nil {
@@ -300,7 +304,9 @@ func (m *Model) refresh(keep *todo.Task) {
 	m.buildSidebar()
 
 	m.q = query.Parse(m.canonical(m.filter))
-	m.visible = listview.Visible(m.tasks, m.currentEntry(), m.q, m.hideDone, sortModes[m.sortIdx], time.Now())
+	now := time.Now()
+	m.shownDay = listview.Today(now)
+	m.visible = listview.Visible(m.tasks, m.currentEntry(), m.q, m.hide(), sortModes[m.sortIdx], now)
 	if m.agenda {
 		m.agendaFilter()
 	}
@@ -318,7 +324,7 @@ func (m *Model) refresh(keep *todo.Task) {
 
 func (m *Model) buildSidebar() {
 	prev := m.currentEntry()
-	m.side, m.known = listview.Sidebar(m.tasks, m.cfg.Filters, time.Now())
+	m.side, m.known = listview.Sidebar(m.tasks, m.cfg.Filters, m.hideFuture, time.Now())
 	// Keep the same sidebar selection if it still exists.
 	m.sideCursor = listview.Find(m.side, prev.Kind, prev.Value)
 }

@@ -42,6 +42,8 @@ func todoFile(t *testing.T, m Model) string {
 func TestDateFormatAddAndEdit(t *testing.T) {
 	const line = "(A) 2026-11-18 Pay rent due:2030-12-01 t:2030-11-01 alarm:2030-12-01T0730"
 	m := datesModel(t, "MM/DD/YYYY", nil, line)
+	m.hideFuture = false // its t: date is to come
+	m.refresh(nil)
 	m = keyPress(m, "e")
 	if v, want := m.input.Value(), "(A) 11/18/2026 Pay rent due:12/01/2030 t:11/01/2030 alarm:12/01/2030T0730"; v != want {
 		t.Fatalf("editing %q, want %q", v, want)
@@ -69,6 +71,8 @@ func TestDateFormatAddAndEdit(t *testing.T) {
 
 func TestDateFormatPickersAndRows(t *testing.T) {
 	m := datesModel(t, "D MMM YYYY", nil, "Rent due:2090-12-01 t:2090-11-01", "Tea alarm:2090-10-31T0730")
+	m.hideFuture = false // Rent's t: date is to come
+	m.refresh(nil)
 	v := m.View()
 	for _, want := range []string{"1 Dec 2090", "t:1-Nov-2090", "31 Oct 2090 7:30"} {
 		if !strings.Contains(v, want) {

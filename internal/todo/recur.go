@@ -109,14 +109,21 @@ func (t *Task) Recurrence() (Recurrence, bool) {
 	return Recurrence{}, false
 }
 
-// threshold returns the t:YYYY-MM-DD date, if any.
-func (t *Task) threshold() (time.Time, bool) {
+// Threshold returns the t:YYYY-MM-DD date, if any: the day the task starts
+// to matter.
+func (t *Task) Threshold() (time.Time, bool) {
 	v, ok := t.Tag("t")
 	if !ok {
 		return time.Time{}, false
 	}
 	d, err := time.ParseInLocation(DateLayout, v, time.Local)
 	return d, err == nil
+}
+
+// Future reports whether the task is open with a t: date after now's day.
+func (t *Task) Future(now time.Time) bool {
+	d, ok := t.Threshold()
+	return ok && !t.Done && d.After(Midnight(now))
 }
 
 // Next builds the follow-up task for a recurring task completed on now.
@@ -148,7 +155,7 @@ func (t *Task) Next(now time.Time) (*Task, bool) {
 	}
 
 	due, hasDue := t.Due()
-	thr, hasThr := t.threshold()
+	thr, hasThr := t.Threshold()
 
 	base := today
 	switch {

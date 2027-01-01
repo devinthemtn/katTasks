@@ -150,7 +150,7 @@ func (m *Model) savedStatus(msg string, old, t *todo.Task) {
 		m.setError("%s, but %s", msg, w)
 		return
 	}
-	m.setStatus("%s", msg)
+	m.setStatus("%s%s", msg, m.hiddenUntil(t))
 }
 
 // timedWarning says why t's alert: or alarm: won't go off, if it's new (or

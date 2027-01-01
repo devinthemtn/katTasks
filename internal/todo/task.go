@@ -263,6 +263,11 @@ func (t *Task) Normalize(now time.Time) {
 			t.SetTag("due", d.Format(DateLayout))
 		}
 	}
+	if v, ok := t.Tag("t"); ok && isDateWord(v) {
+		if d, ok := ResolveDate(v, now); ok {
+			t.SetTag("t", d.Format(DateLayout))
+		}
+	}
 	if v, ok := t.Tag("at"); ok && strings.Contains(v, ":") {
 		if min, ok := ParseClock(v, true); ok {
 			t.SetTag("at", clockTag(v, min))
@@ -275,6 +280,14 @@ func (t *Task) Normalize(now time.Time) {
 			}
 		}
 	}
+}
+
+// isDateWord reports whether v is written as a relative date. ResolveDate
+// takes any word starting with a weekday; t: is short enough to be someone's
+// own tag, so t:monitor is left alone.
+func isDateWord(v string) bool {
+	v = strings.ToLower(v)
+	return strings.HasPrefix(v, "+") || len(v) == 3 || v == "tomorrow" || strings.HasSuffix(v, "day")
 }
 
 // resolveAlertIn turns a relative alert: into an absolute one; see

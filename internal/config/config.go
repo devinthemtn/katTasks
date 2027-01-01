@@ -60,6 +60,7 @@ type Config struct {
 	} `toml:"tasks"`
 	View struct {
 		HideCompleted bool     `toml:"hide_completed"`
+		HideFuture    bool     `toml:"hide_future"`
 		Sort          string   `toml:"sort"`
 		LineNumbers   bool     `toml:"line_numbers"`
 		HideKeys      []string `toml:"hide_keys"`

@@ -56,6 +56,9 @@ func (m Model) viewHeader() string {
 	if m.hideDone {
 		parts = append(parts, "done hidden")
 	}
+	if n := m.futureHidden(); n > 0 {
+		parts = append(parts, fmt.Sprintf("%d future hidden", n))
+	}
 	if m.filter != "" && m.mode != modeFilter {
 		parts = append(parts, fmt.Sprintf("filter: %q", m.filter))
 	}
@@ -116,6 +119,7 @@ var (
 		"↑/↓        choose suggestion",
 		"enter      save        esc  cancel",
 		"due:       today, tomorrow, mon..sun, +3d, +2w, +1m",
+		"t:         hides the task until that day: fri +3d +2w 2026-12-01 (F shows them)",
 		"rep:       1d 2w 1m 1y 5b (b = business days); rep:+1w = from due date",
 		"at:        930 1400 3pm; on the due: day, or every day without one",
 		"alarm:     opens a picker: a date and time that rings like an alarm clock",
@@ -130,7 +134,7 @@ var (
 		"alert:2026-12-01T0730      one alert at that time, short sound ([alerts])",
 		"alert:3h5m  alert:20       the same, that long from now (set when saved)",
 		"search     words +proj @ctx due:+1w due:overdue pri:A-C -term",
-		"           status:doing status:any progress:>50 progress:none",
+		"           status:doing status:any progress:>50 progress:none t:future",
 		"commands   katTasks alarm +5m Tea · katTasks alert 3 in 20m",
 		"           katTasks alerts (what's coming) · katTasks -h for all",
 		"remind     katTasks remind -test / -test-alarm checks alerts;",

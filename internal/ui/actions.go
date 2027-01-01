@@ -130,6 +130,7 @@ func defineActions() []*action {
 			}
 			return nil
 		}},
+		{name: "toggle_show_future", desc: "hide / show future (t:)", group: groupView, defaults: []string{"F"}, run: func(m *Model) tea.Cmd { m.toggleFuture(); return nil }},
 		{name: "calendar", desc: "calendar of due dates", group: groupView, defaults: []string{"c"}, run: func(m *Model) tea.Cmd { m.toggleCalendar(); return nil }},
 		{name: "agenda", desc: "week agenda, by day and time", group: groupView, defaults: []string{"w"}, run: func(m *Model) tea.Cmd { m.toggleAgenda(); return nil }},
 		{name: "toggle_line_numbers", desc: "line numbers", group: groupView, defaults: []string{"L"}, run: func(m *Model) tea.Cmd { m.lineNums = !m.lineNums; return nil }},

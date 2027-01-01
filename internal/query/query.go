@@ -14,6 +14,8 @@
 //	status:doing  that status: tag; status:any has one, status:none hasn't
 //	project:none  the task has no +project; project:any has at least one
 //	linked:any  the task is linked to a katnotes note (kn:); linked:none isn't
+//	t:future    open, with a t: date still to come; t:any has a t: date,
+//	            t:none hasn't
 //	progress:50 that percent in progress:; progress:>50, progress:<50,
 //	            progress:25-75 (inclusive), progress:any, progress:none
 //	-term       any of the above, negated
@@ -42,6 +44,7 @@ const (
 	kProgress
 	kProject // project:none / project:any
 	kLinked  // linked:none / linked:any
+	kStart   // t:future / t:any / t:none
 )
 
 type term struct {
@@ -59,6 +62,8 @@ type term struct {
 
 	status string // kStatus: lowercased; "" none, "*" any
 
+	start string // kStart: "future", "any" or "none"
+
 	anyProject bool // kProject, kLinked: true for :any, false for :none
 
 	pctLo, pctHi int // kProgress, inclusive; -1, -1 means no progress tag
@@ -69,6 +74,25 @@ type Query struct{ terms []term }
 
 // Empty reports whether the query has no terms.
 func (q Query) Empty() bool { return len(q.terms) == 0 }
+
+// WantsFuture reports whether the query asks for tasks whose t: date is
+// still to come, or for one day's due tasks, so hiding those would leave out
+// what was asked for.
+func (q Query) WantsFuture() bool {
+	for _, tm := range q.terms {
+		switch tm.kind {
+		case kStart:
+			if (tm.start == "none") == tm.neg {
+				return true
+			}
+		case kDueDate, kDueDay:
+			if !tm.neg {
+				return true
+			}
+		}
+	}
+	return false
+}
 
 // split breaks q into terms on spaces, keeping "quoted phrases" (and
 // -"negated phrases") together.
@@ -141,6 +165,8 @@ func parseTerm(t *term, s string) {
 		t.kind, t.anyProject = kProject, strings.EqualFold(s, "project:any")
 	case strings.EqualFold(s, "linked:none"), strings.EqualFold(s, "linked:any"):
 		t.kind, t.anyProject = kLinked, strings.EqualFold(s, "linked:any")
+	case strings.EqualFold(s, "t:future"), strings.EqualFold(s, "t:any"), strings.EqualFold(s, "t:none"):
+		t.kind, t.start = kStart, strings.ToLower(s[2:])
 	case strings.HasPrefix(strings.ToLower(s), "progress:") && len(s) > 9:
 		parseProgress(t, strings.ToLower(s[9:]))
 	}
@@ -295,6 +321,12 @@ func (tm term) match(t *todo.Task, line, lower string, today time.Time) bool {
 	case kLinked:
 		_, ok := t.NoteLink()
 		return ok == tm.anyProject
+	case kStart:
+		if tm.start == "future" {
+			return t.Future(today)
+		}
+		_, ok := t.Threshold()
+		return ok == (tm.start == "any")
 	case kStatus:
 		s, ok := t.Status()
 		switch tm.status {
@@ -337,7 +369,7 @@ func (tm term) match(t *todo.Task, line, lower string, today time.Time) bool {
 func (q Query) Highlights(word string) bool {
 	lw := strings.ToLower(word)
 	for _, tm := range q.terms {
-		if tm.neg || tm.kind == kDueRange || tm.kind == kDueDate || tm.kind == kDueDay || tm.kind == kDueOverdue || tm.kind == kDueNone || tm.kind == kPri || tm.kind == kStatus || tm.kind == kProgress || tm.kind == kProject || tm.kind == kLinked {
+		if tm.neg || tm.kind == kDueRange || tm.kind == kDueDate || tm.kind == kDueDay || tm.kind == kDueOverdue || tm.kind == kDueNone || tm.kind == kPri || tm.kind == kStatus || tm.kind == kProgress || tm.kind == kProject || tm.kind == kLinked || tm.kind == kStart {
 			continue
 		}
 		switch {

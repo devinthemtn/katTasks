@@ -126,6 +126,7 @@ func (m *Model) toggleTargets() {
 			} else {
 				msg = "completed — next occurrence added"
 			}
+			msg += m.hiddenUntil(n)
 		}
 	} else if len(nexts) > 0 {
 		msg = fmt.Sprintf("completed %s, %d repeat — u to undo", plural(len(open), "task"), len(nexts))

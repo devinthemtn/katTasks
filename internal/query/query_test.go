@@ -171,3 +171,33 @@ func TestLinked(t *testing.T) {
 		t.Error("linked:any highlights text")
 	}
 }
+
+func TestStartDate(t *testing.T) {
+	now := time.Date(2026, 11, 20, 15, 0, 0, 0, time.Local)
+	for _, c := range []struct {
+		q, line string
+		want    bool
+	}{
+		{"t:future", "A t:2026-11-21", true},
+		{"t:future", "A t:2026-11-20", false},
+		{"t:future", "x A t:2026-11-21", false},
+		{"t:future", "A t:soon", false},
+		{"-t:future", "A", true},
+		{"T:ANY", "A t:2026-11-01", true},
+		{"t:none", "A t:2026-11-01", false},
+		{"t:none", "A", true},
+		{"t:2026-11", "A t:2026-11-01", true}, // as text
+	} {
+		if got := Parse(c.q).Match(todo.Parse(c.line), now); got != c.want {
+			t.Errorf("%q on %q = %v", c.q, c.line, got)
+		}
+	}
+	for q, want := range map[string]bool{
+		"t:future": true, "t:any": true, "-t:none": true, "due:2026-12-01": true, "due:tomorrow": true,
+		"": false, "-t:future": false, "t:none": false, "due:+1w": false, "-due:today": false,
+	} {
+		if got := Parse(q).WantsFuture(); got != want {
+			t.Errorf("WantsFuture(%q) = %v", q, got)
+		}
+	}
+}

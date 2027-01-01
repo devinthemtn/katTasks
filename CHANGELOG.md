@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.7.0 (2026-12-31)
 
 - Choose how dates are shown, typed, edited and searched: the new `[view]`
   setting `date_format` takes a pattern such as `"MM/DD/YYYY"` or
